@@ -32,7 +32,7 @@ main{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;-web
 #vbox{display:flex;justify-content:center;background:#000;position:relative}
 #fw{position:relative;background:#000}
 #fw iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
-#shield{position:absolute;inset:0;z-index:2;pointer-events:none}
+#shield{position:absolute;inset:0;z-index:2}
 #ov{position:absolute;left:0;right:0;bottom:6%;z-index:3;text-align:center;pointer-events:none;padding:0 8px;display:none}
 #ov.on{display:block}
 #ov span{display:inline-block;background:rgba(0,0,0,.7);padding:3px 9px;border-radius:6px;font-size:var(--ofz);line-height:1.35;margin-top:2px}
@@ -74,6 +74,10 @@ input[type=range]{flex:1;height:28px;accent-color:var(--acc);margin:0}
 #stage.fs.ctrlon #ov{bottom:min(170px,40%)}
 #stage.fs.wide.ctrlon #ov{bottom:min(100px,40%)}
 #stage.fs #ov span{font-size:calc(var(--ofz) + 4px)}
+/* Shorts：自製字幕上移，避開 YouTube 圖示 */
+#stage.shorts #ov{bottom:14%}
+#stage.shorts.fs #ov{bottom:14%}
+#stage.shorts.fs.ctrlon #ov{bottom:min(170px,40%)}
 #tr{flex:1 1 0;min-height:240px;display:flex;flex-direction:column;border-top:1px solid var(--line)}
 #trHead{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px 4px}
 #trHead b{font-size:14px}
@@ -199,6 +203,7 @@ input[type=range]{flex:1;height:28px;accent-color:var(--acc);margin:0}
   <small>在 Safari 的 YouTube 影片頁點此書籤，會暫停原影片，並在新分頁用 YT Player 從目前時間繼續播放。</small>
 
   <div class="btns" style="margin-top:16px"><button id="saveSet">儲存設定</button><button class="closeSheet">關閉</button></div>
+  <small style="margin-top:12px">YT Player 版本 v3</small>
 </div></div>
 
 <script>
@@ -320,11 +325,12 @@ function onState(s){
     if(!started){started=true;shield.style.pointerEvents='';applyCap();setTimeout(applyCap,600)}
     setRate(rate);showCtrl();lock();readTitle();
   }else unlock();
-  if(s===2)savePos();
+  if(s===2){savePos();showCtrl()}   /* 暫停時顯示控制列，並取消自動隱藏 */
 }
 function loadVideo(info,opt={}){
   if(vid&&started)savePos();
   vid=info.id;isShorts=!!info.shorts;
+  stage.classList.toggle('shorts',isShorts);
   const h=hist[vid];let start=info.t>0?info.t:null,resumed=false;
   if(start==null&&h&&h.t>5&&(!h.d||h.t<h.d-8)){start=Math.max(0,h.t-2);resumed=true}
   pend={id:vid,start:start||0,autoplay:opt.autoplay!==false};
@@ -339,6 +345,10 @@ function loadVideo(info,opt={}){
   else if(apiReady&&!player)createPlayer();
   layout();setStatus('');
   fetchTranscript();
+  if(isShorts&&!S.get('apiBase','').trim()){
+    const n=+S.get('shint','0');
+    if(n<2){S.set('shint',n+1);setTimeout(()=>toast('Shorts 的原生字幕位置無法調整；匯入逐字稿或設定字幕 API 後會改用下方自製字幕',null,6000),1500)}
+  }
   if(resumed&&pend.autoplay)toast('從 '+fmt(start)+' 繼續',{label:'從頭播放',fn:()=>{if(playerReady)player.seekTo(0,true)}});
 }
 
@@ -458,6 +468,7 @@ function layout(){
   document.documentElement.style.setProperty('--app-h',vh+'px');
   curRot=fs&&rot&&vh>vw;
   stage.classList.toggle('rot',curRot);
+  stage.classList.toggle('shorts',isShorts);
   $('bRot').style.display=(fs&&vh>vw)?'':'none';
   let w,h;
   if(fs){
