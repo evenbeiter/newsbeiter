@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<title>YT Player</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="YT">
+<meta name="theme-color" content="#0b0b0f">
+<style>
+:root{--bg:#0b0b0f;--panel:#17171d;--line:#2a2a33;--fg:#f2f2f5;--dim:#9a9aa6;--acc:#ff453a;--hl:#262b45}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);
+  font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;overscroll-behavior:none}
+body{height:var(--app-h,100dvh);display:flex;flex-direction:column;overflow:hidden}
+button{font:inherit;color:var(--fg);background:#262630;border:0;border-radius:10px;height:40px;min-width:40px;padding:0 8px;touch-action:manipulation;cursor:pointer}
+button:active{background:#33333f}
+header{flex:none;display:flex;gap:8px;padding:calc(env(safe-area-inset-top) + 8px) 12px 8px;background:var(--panel)}
+header input{flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid var(--line);background:#0f0f14;color:var(--fg);padding:0 12px;font-size:16px}
+#go{background:var(--acc);font-weight:600}
+main{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
+#stage[hidden]{display:none}
+#stage{flex:none;background:#000}
+#vbox{display:flex;justify-content:center;background:#000;position:relative}
+#fw{position:relative;background:#000}
+#fw iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+#shield{position:absolute;inset:0;z-index:2}
+#ov{position:absolute;left:0;right:0;bottom:6%;z-index:3;text-align:center;pointer-events:none;padding:0 8px;display:none}
+#ov.on{display:block}
+#ov span{display:inline-block;background:rgba(0,0,0,.7);padding:3px 9px;border-radius:6px;font-size:15px;line-height:1.35;margin-top:2px}
+#ov .z{color:#9ed0ff}
+#stage.fs #ov span{font-size:20px}
+#ctrl{background:var(--panel);padding:6px 10px 10px}
+.seek{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
+.seek span{min-width:40px;text-align:center}
+input[type=range]{flex:1;height:28px;accent-color:var(--acc);margin:0}
+.row{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px}
+.grp{display:flex;gap:4px;align-items:center}
+#bPlay{min-width:52px;background:var(--acc);font-size:18px}
+#bRate{min-width:52px;font-variant-numeric:tabular-nums;font-size:14px}
+#bSlow,#bFast{min-width:36px;font-size:20px;padding:0}
+#bCap{display:flex;flex-direction:column;justify-content:center;align-items:center;line-height:1.05;min-width:44px}
+#bCap small{font-size:9px;color:var(--dim)}
+#bRot{display:none;font-size:18px}
+#stage.fs{position:fixed;left:0;top:0;z-index:100;transform-origin:0 0;background:#000}
+#stage.fs #ctrl{position:absolute;left:0;right:0;bottom:0;z-index:5;background:linear-gradient(transparent,rgba(0,0,0,.88) 40%);
+  padding:24px 12px calc(10px + env(safe-area-inset-bottom));transition:opacity .2s}
+#stage.fs #ctrl.hide{opacity:0;pointer-events:none}
+#tr{flex:1 1 0;min-height:240px;display:flex;flex-direction:column;border-top:1px solid var(--line)}
+#trHead{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px}
+#trHead b{font-size:14px}
+#status{flex:1;min-width:0;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trHead button{height:32px;font-size:13px}
+#trList{flex:1;min-height:0;overflow-y:auto;position:relative;-webkit-overflow-scrolling:touch;padding-bottom:40px}
+.cue{display:flex;gap:10px;padding:8px 12px;border-left:3px solid transparent;opacity:.6}
+.cue .t{min-width:38px;padding-top:4px;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.cue .en{font-size:17px;line-height:1.45}
+.cue .zh{color:#9ed0ff;font-size:15px;margin-top:2px}
+.cue.on{opacity:1;background:var(--hl);border-left-color:var(--acc)}
+.empty{padding:24px 16px;color:var(--dim);font-size:14px;line-height:1.7}
+#sheet{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
+#sheet.on{display:flex}
+#sheet .box{width:100%;max-height:88%;overflow:auto;background:var(--panel);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
+#sheet h3{margin:14px 0 6px;font-size:14px;color:var(--dim)}
+#sheet h3:first-child{margin-top:0}
+#sheet textarea,#sheet input[type=text]{width:100%;background:#0f0f14;color:var(--fg);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+#sheet textarea{height:120px;resize:vertical}
+#sheet .btns{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}
+#sheet small{color:var(--dim);display:block;margin-top:4px;line-height:1.5}
+</style>
+</head>
+<body>
+<header>
+  <input id="url" type="url" inputmode="url" autocapitalize="off" autocorrect="off" placeholder="貼上 YouTube 網址（含 Shorts）">
+  <button id="go">播放</button>
+  <button id="gear" aria-label="設定">⚙</button>
+</header>
+
+<main id="main">
+  <section id="stage" hidden>
+    <div id="vbox">
+      <div id="fw">
+        <div id="yt"></div>
+        <div id="shield"></div>
+        <div id="ov"></div>
+      </div>
+    </div>
+    <div id="ctrl">
+      <div class="seek"><span id="tcur">0:00</span><input id="seek" type="range" min="0" max="100" step="0.1" value="0"><span id="tdur">0:00</span></div>
+      <div class="row">
+        <div class="grp">
+          <button id="bBack" aria-label="倒轉10秒">↺ 10</button>
+          <button id="bPlay" aria-label="播放/暫停">▶&#xFE0E;</button>
+          <button id="bFwd" aria-label="快轉10秒">10 ↻</button>
+        </div>
+        <div class="grp">
+          <button id="bSlow" aria-label="減速">−</button>
+          <button id="bRate" aria-label="重設倍速">1.0×</button>
+          <button id="bFast" aria-label="加速">+</button>
+        </div>
+        <div class="grp">
+          <button id="bCap" aria-label="字幕模式"><b>CC</b><small id="capLbl">原生</small></button>
+          <button id="bRot" aria-label="旋轉">⟳</button>
+          <button id="bFs" aria-label="全螢幕">⤢</button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section id="tr">
+    <div id="trHead">
+      <b>逐字稿</b><span id="status"></span>
+      <button id="trTrans">譯</button>
+      <button id="trImport">匯入</button>
+    </div>
+    <div id="trList"><div class="empty">貼上 YouTube 網址後按「播放」。<br>播放器會預設開啟英文字幕；若要在這裡同步顯示逐字稿，可按右上「匯入」貼上 SRT / VTT / 文字，或在 ⚙ 設定字幕 API。</div></div>
+  </section>
+</main>
+
+<div id="sheet"><div class="box">
+  <h3>匯入逐字稿 / 字幕檔</h3>
+  <textarea id="paste" placeholder="貼上 SRT、VTT、JSON 或純文字（純文字不會同步捲動）"></textarea>
+  <div class="btns">
+    <button id="applyPaste">套用</button>
+    <button id="pickFile">選擇檔案…</button>
+    <button id="clearCues">清除</button>
+    <input id="file" type="file" accept=".srt,.vtt,.txt,.json,text/*" hidden>
+  </div>
+  <h3>字幕 API 網址（選填）</h3>
+  <input id="apiBase" type="text" placeholder="https://xxx.workers.dev/">
+  <small>GET ?v=影片ID&amp;lang=en → 回傳 [{start,end,text}]</small>
+  <h3>翻譯 API 網址（選填，未來擴充）</h3>
+  <input id="trUrl" type="text" placeholder="https://xxx/translate">
+  <small>POST {texts:[…],target:"zh-TW"} → {translations:[…]}，翻譯結果會顯示成中英對照。</small>
+  <div class="btns"><button id="saveSet">儲存設定</button><button id="closeSheet">關閉</button></div>
+</div></div>
+
+<script>
+/* ---------- PWA：動態 manifest + 圖示 ---------- */
+(()=>{
+  try{
+    const c=document.createElement('canvas');c.width=c.height=512;const x=c.getContext('2d');
+    x.fillStyle='#0b0b0f';x.fillRect(0,0,512,512);
+    x.fillStyle='#ff453a';x.beginPath();
+    if(x.roundRect)x.roundRect(96,160,320,192,48);else x.rect(96,160,320,192);
+    x.fill();x.fillStyle='#fff';x.beginPath();x.moveTo(224,208);x.lineTo(224,304);x.lineTo(310,256);x.closePath();x.fill();
+    const icon=c.toDataURL('image/png');
+    const a=document.createElement('link');a.rel='apple-touch-icon';a.href=icon;document.head.appendChild(a);
+    const man={name:'YT 精聽播放器',short_name:'YT 精聽',start_url:location.href.split('#')[0],display:'standalone',
+      orientation:'any',background_color:'#0b0b0f',theme_color:'#0b0b0f',icons:[{src:icon,sizes:'512x512',type:'image/png'}]};
+    const m=document.createElement('link');m.rel='manifest';
+    m.href=URL.createObjectURL(new Blob([JSON.stringify(man)],{type:'application/manifest+json'}));
+    document.head.appendChild(m);
+  }catch(e){}
+})();
+
+/* ---------- 主程式 ---------- */
+(()=>{
+const $=id=>document.getElementById(id);
+const S={get(k,d=''){try{const v=localStorage.getItem(k);return v==null?d:v}catch{return d}},set(k,v){try{localStorage.setItem(k,v)}catch{}}};
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fmt=s=>{s=Math.max(0,Math.floor(s||0));const h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
+  return (h?h+':'+String(m).padStart(2,'0'):m)+':'+String(r).padStart(2,'0')};
+
+const stage=$('stage'),vbox=$('vbox'),fw=$('fw'),ov=$('ov'),ctrl=$('ctrl'),main=$('main'),
+      listEl=$('trList'),statusEl=$('status'),seek=$('seek');
+let player=null,apiReady=false,playerReady=false,vid=null,isShorts=false,
+    cues=[],synced=false,capMode='native',capTouched=false,
+    rate=parseFloat(S.get('rate','1'))||1,scrubbing=false,
+    fs=false,rot=false,nativeOn=false,hideT=null,lastActive=-1,lastOv='',userScrollUntil=0;
+const SKIP=10;
+const setStatus=m=>statusEl.textContent=m||'';
+
+/* ----- 網址解析 ----- */
+function parseYT(input){
+  input=(input||'').trim();
+  if(/^[\w-]{11}$/.test(input))return{id:input,shorts:false};
+  let u;try{u=new URL(/^https?:/i.test(input)?input:'https://'+input)}catch{return null}
+  const h=u.hostname.replace(/^(www|m|music)\./,'');
+  let id=null,shorts=false;
+  if(h==='youtu.be')id=u.pathname.slice(1).split('/')[0];
+  else if(h.endsWith('youtube.com')||h.endsWith('youtube-nocookie.com')){
+    const m=u.pathname.match(/^\/(shorts|embed|live|v)\/([\w-]{11})/);
+    if(m){id=m[2];shorts=m[1]==='shorts'}else id=u.searchParams.get('v');
+  }
+  return id&&/^[\w-]{11}$/.test(id)?{id,shorts}:null;
+}
+
+/* ----- YouTube IFrame API ----- */
+window.onYouTubeIframeAPIReady=()=>{apiReady=true;if(vid)createPlayer()};
+{const s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';document.head.appendChild(s)}
+let createdFor=null;
+function createPlayer(){
+  createdFor=vid;
+  const pv={playsinline:1,controls:0,disablekb:1,fs:0,rel:0,iv_load_policy:3,modestbranding:1,
+            cc_load_policy:1,cc_lang_pref:'en',hl:'en',autoplay:1};
+  if(/^https?:$/.test(location.protocol))pv.origin=location.origin;
+  player=new YT.Player('yt',{videoId:vid,playerVars:pv,events:{
+    onReady(){playerReady=true;if(createdFor!==vid)player.loadVideoById(vid);setRate(rate);applyCap();layout()},
+    onStateChange(e){
+      $('bPlay').innerHTML=e.data===1?'❚❚':'▶&#xFE0E;';
+      if(e.data===1){setRate(rate);showCtrl()}
+    },
+    onPlaybackRateChange(){updateRateLabel()},
+    onError(e){const c=e.data;
+      setStatus(c===101||c===150?'此影片不允許嵌入播放':c===100?'找不到影片（可能已私人或刪除）':'播放錯誤 '+c)}
+  }});
+}
+function loadVideo(info){
+  vid=info.id;isShorts=info.shorts;
+  stage.hidden=false;main.scrollTop=0;
+  cues=[];synced=false;lastActive=-1;lastOv='';capTouched=false;capMode='native';
+  renderCues();layout();setStatus('');
+  if(playerReady){player.loadVideoById(vid);applyCap()}
+  else if(apiReady&&!player)createPlayer();
+  fetchTranscript();
+}
+
+/* ----- 播放控制 ----- */
+function toggle(){if(!playerReady)return;player.getPlayerState()===1?player.pauseVideo():player.playVideo()}
+function skip(d){if(!playerReady)return;player.seekTo(Math.max(0,player.getCurrentTime()+d),true)}
+function updateRateLabel(){
+  if(!playerReady)return;
+  const a=player.getPlaybackRate();
+  $('bRate').textContent=(Math.abs(a*10-Math.round(a*10))<.001?a.toFixed(1):a.toFixed(2))+'×';
+}
+function setRate(r){
+  r=Math.min(2,Math.max(.3,Math.round(r*10)/10));rate=r;S.set('rate',r);
+  if(playerReady){player.setPlaybackRate(r);setTimeout(updateRateLabel,250)}
+  else $('bRate').textContent=r.toFixed(1)+'×';
+}
+$('bPlay').onclick=toggle;
+$('bBack').onclick=()=>skip(-SKIP);
+$('bFwd').onclick=()=>skip(SKIP);
+$('bSlow').onclick=()=>setRate(rate-.1);
+$('bFast').onclick=()=>setRate(rate+.1);
+$('bRate').onclick=()=>setRate(1);
+seek.addEventListener('input',()=>{scrubbing=true;$('tcur').textContent=fmt(+seek.value)});
+seek.addEventListener('change',()=>{if(playerReady)player.seekTo(+seek.value,true);scrubbing=false});
+
+setInterval(()=>{
+  if(!playerReady||typeof player.getCurrentTime!=='function')return;
+  const t=player.getCurrentTime(),d=player.getDuration()||0;
+  if(!scrubbing){seek.max=d||100;seek.value=t;$('tcur').textContent=fmt(t)}
+  $('tdur').textContent=fmt(d);
+  syncCue(t);
+},200);
+
+/* ----- 字幕模式：原生 / 自製疊加 / 關 ----- */
+function applyCap(){
+  if(playerReady){try{
+    if(capMode==='native'){player.loadModule('captions');player.setOption('captions','track',{languageCode:'en'})}
+    else player.unloadModule('captions');
+  }catch(e){}}
+  ov.classList.toggle('on',capMode==='own');
+  $('capLbl').textContent={native:'原生',own:'自製',off:'關'}[capMode];
+}
+$('bCap').onclick=()=>{
+  capTouched=true;
+  const order=['native','own','off'].filter(m=>m!=='own'||(cues.length&&synced));
+  capMode=order[(order.indexOf(capMode)+1)%order.length];
+  lastOv='';applyCap();
+};
+
+/* ----- 版面 ----- */
+function layout(){
+  const vw=innerWidth,vh=innerHeight,ratio=isShorts?9/16:16/9;
+  document.documentElement.style.setProperty('--app-h',vh+'px');
+  let w,h;
+  if(fs){
+    const W=rot?vh:vw,H=rot?vw:vh;
+    stage.style.width=W+'px';stage.style.height=H+'px';
+    stage.style.transform=rot?`translateX(${vw}px) rotate(90deg)`:'none';
+    vbox.style.height=H+'px';vbox.style.alignItems='center';
+    w=Math.min(W,H*ratio);h=w/ratio;
+  }else{
+    stage.style.width='';stage.style.height='';stage.style.transform='';vbox.style.alignItems='';
+    if(isShorts){
+      const avail=Math.max(160,main.clientHeight-ctrl.offsetHeight-2);
+      w=Math.min(vw,avail*9/16);h=w*16/9;
+    }else{w=vw;h=vw*9/16}
+    vbox.style.height=h+'px';
+  }
+  fw.style.width=w+'px';fw.style.height=h+'px';
+}
+addEventListener('resize',layout);
+addEventListener('orientationchange',()=>setTimeout(layout,250));
+addEventListener('load',layout);
+if(window.visualViewport)visualViewport.addEventListener('resize',layout);
+
+/* ----- 全螢幕（自製：播放器+字幕+控制列一起放大） ----- */
+function showCtrl(){
+  ctrl.classList.remove('hide');clearTimeout(hideT);
+  if(fs)hideT=setTimeout(()=>ctrl.classList.add('hide'),3200);
+}
+function setFS(on){
+  fs=on;stage.classList.toggle('fs',on);
+  if(!on){rot=false}
+  $('bFs').textContent=on?'⤡':'⤢';$('bRot').style.display=on?'':'none';
+  if(on){
+    try{const r=stage.requestFullscreen||stage.webkitRequestFullscreen;
+      const p=r&&r.call(stage);if(p&&p.then)p.then(()=>nativeOn=true).catch(()=>{})}catch(e){}
+    try{const p=screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape');p&&p.catch&&p.catch(()=>{})}catch(e){}
+    showCtrl();
+  }else{
+    clearTimeout(hideT);ctrl.classList.remove('hide');
+    try{if(document.fullscreenElement||document.webkitFullscreenElement)(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}
+    try{screen.orientation&&screen.orientation.unlock&&screen.orientation.unlock()}catch(e){}
+    nativeOn=false;
+  }
+  layout();
+}
+['fullscreenchange','webkitfullscreenchange'].forEach(ev=>document.addEventListener(ev,()=>{
+  if(fs&&nativeOn&&!(document.fullscreenElement||document.webkitFullscreenElement)){nativeOn=false;setFS(false)}
+}));
+$('bFs').onclick=()=>setFS(!fs);
+$('bRot').onclick=()=>{rot=!rot;layout();showCtrl()};
+$('shield').onclick=()=>{
+  if(fs){ctrl.classList.contains('hide')?showCtrl():ctrl.classList.add('hide')}
+  else toggle();
+};
+ctrl.addEventListener('pointerdown',()=>{if(fs)showCtrl()});
+
+/* ----- 逐字稿解析 ----- */
+const ts=s=>s.replace(',','.').split(':').map(Number).reduce((a,v)=>a*60+v,0);
+function normalize(j){
+  if(j&&j.events)return j.events.filter(e=>e.segs).map(e=>({
+    start:e.tStartMs/1000,end:(e.tStartMs+(e.dDurationMs||0))/1000,
+    text:e.segs.map(s=>s.utf8).join('').replace(/\s+/g,' ').trim()})).filter(c=>c.text);
+  const a=Array.isArray(j)?j:(j.segments||j.cues||j.transcript||[]);
+  return a.map(x=>{
+    const s=+(x.start??x.offset??0),d=+(x.dur??x.duration??0);
+    return{start:s,end:x.end!=null?+x.end:(d?s+d:null),text:String(x.text||'').replace(/\s+/g,' ').trim(),zh:x.zh};
+  }).filter(c=>c.text);
+}
+function parseText(raw){
+  raw=(raw||'').replace(/^\uFEFF/,'').replace(/\r/g,'').trim();
+  if(!raw)return[];
+  if(/^[\[{]/.test(raw)){try{return normalize(JSON.parse(raw))}catch(e){}}
+  const out=[];
+  for(const b of raw.split(/\n\s*\n/)){
+    const lines=b.split('\n'),i=lines.findIndex(l=>l.includes('-->'));
+    if(i<0)continue;
+    const m=lines[i].match(/([\d:.,]+)\s*-->\s*([\d:.,]+)/);if(!m)continue;
+    const text=lines.slice(i+1).join(' ').replace(/<[^>]+>/g,'').replace(/&nbsp;/g,' ')
+      .replace(/&amp;/g,'&').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/\s+/g,' ').trim();
+    if(text)out.push({start:ts(m[1]),end:ts(m[2]),text});
+  }
+  if(out.length)return out;
+  return raw.split(/\n+/).map(s=>s.trim()).filter(Boolean).map(t=>({start:-1,end:-1,text:t}));
+}
+function setCues(arr){
+  cues=arr.slice();
+  synced=cues.length>0&&cues.every(c=>c.start>=0);
+  if(synced){
+    cues.sort((a,b)=>a.start-b.start);
+    cues.forEach((c,i)=>{if(c.end==null||c.end<=c.start)c.end=i<cues.length-1?cues[i+1].start:c.start+3});
+  }
+  lastActive=-1;lastOv='';renderCues();
+  if(!capTouched){capMode=(cues.length&&synced)?'own':'native'}
+  applyCap();
+  setStatus(cues.length?(synced?cues.length+' 句':'純文字（不同步）'):'');
+}
+function renderCues(){
+  if(!cues.length){
+    listEl.innerHTML='<div class="empty">尚無逐字稿。播放器內建英文字幕仍可使用；可按「匯入」貼上 SRT / VTT / 文字，或在 ⚙ 設定字幕 API。</div>';
+    return;
+  }
+  listEl.innerHTML=cues.map((c,i)=>`<div class="cue" data-i="${i}"><div class="t">${c.start>=0?fmt(c.start):''}</div><div><div class="en">${esc(c.text)}</div>${c.zh?`<div class="zh">${esc(c.zh)}</div>`:''}</div></div>`).join('');
+  listEl.scrollTop=0;
+}
+listEl.addEventListener('click',e=>{
+  const el=e.target.closest('.cue');if(!el||!synced||!playerReady)return;
+  player.seekTo(cues[+el.dataset.i].start,true);player.playVideo();
+});
+['touchstart','touchmove','wheel'].forEach(ev=>listEl.addEventListener(ev,()=>userScrollUntil=Date.now()+4000,{passive:true}));
+
+function syncCue(t){
+  if(!synced||!cues.length)return;
+  let lo=0,hi=cues.length-1,idx=-1;
+  while(lo<=hi){const m=(lo+hi)>>1;if(cues[m].start<=t){idx=m;lo=m+1}else hi=m-1}
+  if(idx!==lastActive){
+    const kids=listEl.children;
+    if(kids[lastActive])kids[lastActive].classList.remove('on');
+    const el=kids[idx];
+    if(el){el.classList.add('on');
+      if(Date.now()>userScrollUntil)listEl.scrollTo({top:Math.max(0,el.offsetTop-listEl.clientHeight*.35),behavior:'smooth'})}
+    lastActive=idx;
+  }
+  if(capMode==='own'){
+    const c=cues[idx];
+    const html=(c&&t<=c.end+.4)?`<div><span>${esc(c.text)}</span></div>${c.zh?`<div><span class="z">${esc(c.zh)}</span></div>`:''}`:'';
+    if(html!==lastOv){ov.innerHTML=html;lastOv=html}
+  }
+}
+
+/* ----- 自動抓字幕（選填 API） ----- */
+async function fetchTranscript(){
+  const base=S.get('apiBase','').trim(),id=vid;
+  if(!base){setStatus('使用播放器內建英文字幕');return}
+  setStatus('載入逐字稿…');
+  try{
+    const r=await fetch(base+(base.includes('?')?'&':'?')+'v='+id+'&lang=en');
+    const j=await r.json();if(id!==vid)return;
+    const a=normalize(j);
+    if(a.length)setCues(a);else setStatus('此影片取不到字幕，可手動匯入');
+  }catch(e){if(id===vid)setStatus('字幕 API 失敗，可手動匯入')}
+}
+
+/* ----- 翻譯（擴充點） ----- */
+async function translateAll(){
+  const u=S.get('trUrl','').trim();
+  if(!u){setStatus('請先在 ⚙ 設定翻譯 API 網址');return}
+  if(!cues.length)return;
+  setStatus('翻譯中…');
+  try{
+    for(let i=0;i<cues.length;i+=40){
+      const part=cues.slice(i,i+40);
+      const r=await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({texts:part.map(c=>c.text),target:'zh-TW'})});
+      const j=await r.json();
+      (j.translations||[]).forEach((z,k)=>{if(part[k])part[k].zh=z});
+    }
+    const keep=lastActive;renderCues();lastActive=-1;setStatus('翻譯完成');
+  }catch(e){setStatus('翻譯失敗：'+e.message)}
+}
+$('trTrans').onclick=translateAll;
+
+/* ----- 設定 / 匯入面板 ----- */
+const sheet=$('sheet');
+const openSheet=()=>{$('apiBase').value=S.get('apiBase','');$('trUrl').value=S.get('trUrl','');sheet.classList.add('on')};
+$('gear').onclick=openSheet;$('trImport').onclick=openSheet;
+$('closeSheet').onclick=()=>sheet.classList.remove('on');
+sheet.addEventListener('click',e=>{if(e.target===sheet)sheet.classList.remove('on')});
+$('saveSet').onclick=()=>{S.set('apiBase',$('apiBase').value.trim());S.set('trUrl',$('trUrl').value.trim());sheet.classList.remove('on');if(vid)fetchTranscript()};
+$('applyPaste').onclick=()=>{const a=parseText($('paste').value);if(a.length){setCues(a);sheet.classList.remove('on')}};
+$('clearCues').onclick=()=>{$('paste').value='';capTouched=false;setCues([]);capMode='native';applyCap()};
+$('pickFile').onclick=()=>$('file').click();
+$('file').onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;
+  const txt=await f.text();$('paste').value=txt;
+  const a=parseText(txt);if(a.length){setCues(a);sheet.classList.remove('on')}
+  e.target.value='';
+};
+
+/* ----- 輸入網址 ----- */
+function go(){
+  const info=parseYT($('url').value);
+  if(!info){setStatus('無法辨識的 YouTube 網址');return}
+  $('url').blur();loadVideo(info);
+}
+$('go').onclick=go;
+$('url').addEventListener('keydown',e=>{if(e.key==='Enter')go()});
+$('url').addEventListener('paste',()=>setTimeout(go,50));
+$('bRate').textContent=rate.toFixed(1)+'×';
+{const q=new URLSearchParams(location.search).get('u');if(q){$('url').value=q;setTimeout(go,0)}}
+layout();
+})();
+</script>
+</body>
+</html>
