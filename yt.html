@@ -12,6 +12,7 @@
 <style>
 :root{--bg:#0b0b0f;--panel:#17171d;--line:#2a2a33;--fg:#f2f2f5;--dim:#9a9aa6;--acc:#ff453a;--hl:#262b45;--fz:17px;--ofz:15px}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--fg);touch-action:manipulation;-webkit-text-size-adjust:100%;
   font:15px/1.5 -apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC",sans-serif;overscroll-behavior:none}
 body{height:var(--app-h,100dvh);display:flex;flex-direction:column;overflow:hidden}
@@ -27,8 +28,7 @@ header{flex:none;display:flex;gap:6px;padding:calc(env(safe-area-inset-top) + 8p
 header input{flex:1;min-width:0;height:40px;border-radius:10px;border:1px solid var(--line);background:#0f0f14;color:var(--fg);padding:0 12px;font-size:16px}
 #go{background:var(--acc)}
 main{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;-webkit-overflow-scrolling:touch}
-#stage[hidden]{display:none}
-#stage{flex:none;background:#000}
+#stage{flex:none;background:#000;position:relative}
 #vbox{display:flex;justify-content:center;background:#000;position:relative}
 #fw{position:relative;background:#000}
 #fw iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
@@ -49,7 +49,13 @@ main{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;-web
 #ctrl{background:var(--panel);padding:6px 10px 10px}
 .seek{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--dim);font-variant-numeric:tabular-nums}
 .seek span{min-width:40px;text-align:center}
+.sk{position:relative;flex:1;min-width:0;display:flex;align-items:center}
 input[type=range]{flex:1;height:28px;accent-color:var(--acc);margin:0}
+#ticks{position:absolute;left:0;right:0;top:50%;height:12px;margin-top:-6px;pointer-events:none}
+#ticks i{position:absolute;top:0;bottom:0;width:2px;background:rgba(255,255,255,.6);border-radius:1px}
+#chBar{display:flex;align-items:center;gap:6px;width:100%;height:30px;margin-top:2px;background:transparent;border-radius:8px;font-size:13px;color:#cfd3ff;padding:0 4px;text-align:left}
+#chBar::after{content:'▾';color:var(--dim)}
+#chNow{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row{display:flex;align-items:center;justify-content:space-between;gap:4px;margin-top:4px}
 .r1{justify-content:center;gap:8px}
 .r1 button{min-width:46px}
@@ -63,6 +69,15 @@ input[type=range]{flex:1;height:28px;accent-color:var(--acc);margin:0}
 #stage.wide .rows{display:flex;align-items:center;justify-content:space-between;gap:12px}
 #stage.wide .row{margin-top:0}
 #stage.wide .r2{flex:1}
+/* 章節面板（蓋在播放器上，會跟著全螢幕旋轉） */
+#chPanel{position:absolute;inset:0;z-index:20;background:rgba(12,12,16,.97);display:flex;flex-direction:column}
+.chh{flex:none;display:flex;align-items:center;gap:8px;padding:8px 12px}
+.chh b{flex:1;font-size:15px}
+.chh span{font-size:12px;color:var(--dim)}
+.chh button{height:34px}
+#chPanelList{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#stage.fs #chPanel{padding:0 env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+#stage.fs.rot #chPanel{padding:0 56px}
 /* 自製全螢幕：播放器、字幕、控制列一起放大 */
 #stage.fs{position:fixed;left:0;top:0;z-index:100;transform-origin:0 0;background:#000}
 #stage.fs #vbox{align-items:center}
@@ -71,27 +86,33 @@ input[type=range]{flex:1;height:28px;accent-color:var(--acc);margin:0}
 #stage.fs.rot #ctrl{padding-left:56px;padding-right:56px}
 #stage.fs #ctrl.hide{opacity:0;pointer-events:none}
 #stage.fs #ov{bottom:7%}
-#stage.fs.ctrlon #ov{bottom:min(170px,40%)}
-#stage.fs.wide.ctrlon #ov{bottom:min(100px,40%)}
+#stage.fs.ctrlon #ov{bottom:min(190px,40%)}
+#stage.fs.wide.ctrlon #ov{bottom:min(130px,40%)}
 #stage.fs #ov span{font-size:calc(var(--ofz) + 4px)}
 /* Shorts：自製字幕上移，避開 YouTube 圖示 */
 #stage.shorts #ov{bottom:14%}
 #stage.shorts.fs #ov{bottom:14%}
-#stage.shorts.fs.ctrlon #ov{bottom:min(170px,40%)}
+#stage.shorts.fs.ctrlon #ov{bottom:min(190px,40%)}
 #tr{flex:1 1 0;min-height:240px;display:flex;flex-direction:column;border-top:1px solid var(--line)}
-#trHead{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px 4px}
-#trHead b{font-size:14px}
+#trHead{flex:none;display:flex;align-items:center;gap:6px;padding:6px 12px 2px}
+.tab{height:32px;min-width:0;padding:0 8px;background:transparent;border-radius:0;border-bottom:2px solid transparent;color:var(--dim);font-size:14px}
+.tab.on{background:transparent;color:var(--fg);border-bottom-color:var(--acc)}
 #status{flex:1;min-width:0;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#trHead button{height:32px;min-width:36px;font-size:13px}
-#vtitle{flex:none;padding:0 12px 6px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#trHead button:not(.tab){height:32px;min-width:36px;font-size:13px}
+#vtitle{flex:none;padding:2px 12px 6px;font-size:12px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vtitle:empty{display:none}
-#trList{flex:1;min-height:0;overflow-y:auto;position:relative;-webkit-overflow-scrolling:touch;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
+#trList,#chList{flex:1;min-height:0;overflow-y:auto;position:relative;-webkit-overflow-scrolling:touch;padding-bottom:calc(40px + env(safe-area-inset-bottom))}
 .cue{display:flex;gap:10px;padding:8px 12px;border-left:3px solid transparent;opacity:.6}
 .cue .t{min-width:38px;padding-top:4px;color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
 .cue .en{font-size:var(--fz);line-height:1.45}
 .cue .zh{color:#9ed0ff;font-size:calc(var(--fz) - 2px);margin-top:2px}
 .cue.on{opacity:1;background:var(--hl);border-left-color:var(--acc)}
-.empty{padding:24px 16px;color:var(--dim);font-size:14px;line-height:1.7}
+.ch{display:flex;gap:10px;align-items:baseline;padding:11px 12px;border-left:3px solid transparent;border-bottom:1px solid var(--line)}
+.ch .t{min-width:48px;color:var(--dim);font-size:13px;font-variant-numeric:tabular-nums}
+.ch .n{flex:1;font-size:var(--fz);line-height:1.4}
+.ch.on{background:var(--hl);border-left-color:var(--acc)}
+.ch.on .t{color:var(--fg)}
+.empty{padding:24px 16px;color:var(--dim);font-size:14px;line-height:1.8}
 .sheet{position:fixed;inset:0;z-index:200;background:rgba(0,0,0,.6);display:none;align-items:flex-end}
 .sheet.on{display:flex}
 .sheet .box{width:100%;max-height:90%;overflow:auto;background:var(--panel);border-radius:16px 16px 0 0;padding:16px 16px calc(16px + env(safe-area-inset-bottom))}
@@ -130,7 +151,8 @@ input[type=range]{flex:1;height:28px;accent-color:var(--acc);margin:0}
       </div>
     </div>
     <div id="ctrl">
-      <div class="seek"><span id="tcur">0:00</span><input id="seek" type="range" min="0" max="100" step="0.1" value="0"><span id="tdur">0:00</span></div>
+      <div class="seek"><span id="tcur">0:00</span><div class="sk"><input id="seek" type="range" min="0" max="100" step="0.1" value="0"><div id="ticks"></div></div><span id="tdur">0:00</span></div>
+      <button id="chBar" hidden aria-label="章節"><span id="chNow"></span></button>
       <div class="rows">
         <div class="row r1">
           <button id="bPrev" aria-label="上一句">⏮&#xFE0E;</button>
@@ -151,21 +173,28 @@ input[type=range]{flex:1;height:28px;accent-color:var(--acc);margin:0}
         </div>
       </div>
     </div>
+    <div id="chPanel" hidden>
+      <div class="chh"><b>章節</b><span id="chCount"></span><button id="chClose" aria-label="關閉">✕</button></div>
+      <div id="chPanelList"></div>
+    </div>
   </section>
 
   <section id="tr">
     <div id="trHead">
-      <b>逐字稿</b><span id="status"></span>
+      <button class="tab on" id="tabT">逐字稿</button>
+      <button class="tab" id="tabC">章節</button>
+      <span id="status"></span>
       <button id="bFz" aria-label="字級">Aa</button>
       <button id="trTrans">譯</button>
       <button id="trImport">匯入</button>
     </div>
     <div id="vtitle"></div>
     <div id="trList"><div class="empty">貼上 YouTube 網址後按 ▶，或點 📋 直接貼上剪貼簿的網址。<br>播放器預設開啟英文字幕；要在這裡同步顯示逐字稿，可按「匯入」貼上 SRT / VTT / 文字，或在 ⚙ 設定字幕 API。</div></div>
+    <div id="chList" hidden></div>
   </section>
 </main>
 
-<!-- 匯入逐字稿 -->
+<!-- 匯入逐字稿 / 章節 -->
 <div class="sheet" id="sheetImp"><div class="box">
   <h3>匯入逐字稿 / 字幕檔</h3>
   <textarea id="paste" placeholder="貼上 SRT、VTT、JSON 或純文字（純文字不會同步捲動）"></textarea>
@@ -173,9 +202,18 @@ input[type=range]{flex:1;height:28px;accent-color:var(--acc);margin:0}
     <button id="applyPaste">套用</button>
     <button id="pickFile">選擇檔案…</button>
     <button id="clearCues">清除</button>
-    <button class="closeSheet">關閉</button>
     <input id="file" type="file" accept=".srt,.vtt,.txt,.json,text/*" hidden>
   </div>
+
+  <h3>匯入章節</h3>
+  <textarea id="chText" placeholder="貼上影片說明欄的時間軸，例如：&#10;0:00 開場&#10;1:23 第一章&#10;5:40 第二章"></textarea>
+  <div class="btns">
+    <button id="applyCh">套用章節</button>
+    <button id="clearCh">清除章節</button>
+  </div>
+  <small id="chMsg"></small>
+
+  <div class="btns" style="margin-top:16px"><button class="closeSheet">關閉</button></div>
 </div></div>
 
 <!-- 設定 -->
@@ -190,20 +228,23 @@ input[type=range]{flex:1;height:28px;accent-color:var(--acc);margin:0}
   </label>
   <label><input type="checkbox" id="autoLast"> 開啟時載入上次的影片（不自動播放）</label>
 
-  <h3>字幕 API 網址（選填）</h3>
+  <h3>字幕 / 章節 API 網址（選填）</h3>
   <input id="apiBase" type="text" placeholder="https://xxx.workers.dev/">
-  <small>GET ?v=影片ID&amp;lang=en → 回傳 [{start,end,text}]</small>
+  <small>字幕：GET ?v=影片ID&amp;lang=en → [{start,end,text}]<br>章節：GET ?v=影片ID&amp;type=chapters → {description,chapters}</small>
+  <h3>YouTube Data API Key（選填，自動抓章節）</h3>
+  <input id="ytKey" type="text" placeholder="AIza…" autocapitalize="off" autocorrect="off">
+  <small>在 Google Cloud 啟用 YouTube Data API v3 建立金鑰，建議把「HTTP 參照位址」限制為你的網站。</small>
   <h3>翻譯 API 網址（選填）</h3>
   <input id="trUrl" type="text" placeholder="https://xxx/translate">
   <small>POST {texts:[…],target:"zh-TW"} → {translations:[…]}，結果會顯示成中英對照。</small>
 
-  <h3>書籤小工具（已填入目前網址）</h3>
+  <h3>書籤小工具（已填入目前網址，會一併帶入章節）</h3>
   <textarea id="bmCode" readonly></textarea>
   <div class="btns"><button id="bmCopy">複製書籤代碼</button></div>
   <small>在 Safari 的 YouTube 影片頁點此書籤，會暫停原影片，並在新分頁用 YT Player 從目前時間繼續播放。</small>
 
   <div class="btns" style="margin-top:16px"><button id="saveSet">儲存設定</button><button class="closeSheet">關閉</button></div>
-  <small style="margin-top:12px">YT Player 版本 v3</small>
+  <small style="margin-top:12px">YT Player 版本 v4</small>
 </div></div>
 
 <script>
@@ -242,9 +283,11 @@ let player=null,apiReady=false,playerReady=false,vid=null,isShorts=false,pend=nu
     rate=parseFloat(S.get('rate','1'))||1,SKIP=parseInt(S.get('skip','10'),10)||10,
     scrubbing=false,fs=false,rot=false,curRot=false,nativeOn=false,hideT=null,
     lastActive=-1,lastOv='',userScrollUntil=0,started=false,playing=false,lastSave=0,
-    loopA=null,loopB=null,sentLoop=-1,curTitle='',fzIdx=Number(S.get('fz','1'));
+    loopA=null,loopB=null,sentLoop=-1,curTitle='',fzIdx=Number(S.get('fz','1')),
+    chapters=[],chIdx=-1,tickDur=0,chScrollUntil=0;
 if(!(fzIdx>=0&&fzIdx<=3))fzIdx=1;
 let hist=J.get('ytp_hist',{});
+const CH=J.get('ytp_ch',{});
 const setStatus=m=>statusEl.textContent=m||'';
 
 /* ----- 小提示 ----- */
@@ -340,11 +383,16 @@ function loadVideo(info,opt={}){
   clearLoops();
   cues=[];synced=false;lastActive=-1;lastOv='';capTouched=false;capMode='native';
   renderCues();updNav();
+  /* 章節：先清空，再套用快取 / 書籤帶入的資料 */
+  tickDur=0;$('chPanel').hidden=true;
+  setChapters([],{save:false});
+  const cc=CH[vid];if(cc&&cc.list&&cc.list.length)setChapters(cc.list,{save:false});
+  if(info.c){const l=parseChapters(info.c,1);if(l.length)setChapters(l)}
   stage.hidden=false;main.scrollTop=0;
   if(playerReady){cueOrLoad();applyCap()}
   else if(apiReady&&!player)createPlayer();
   layout();setStatus('');
-  fetchTranscript();
+  fetchTranscript();fetchChapters();
   if(isShorts&&!S.get('apiBase','').trim()){
     const n=+S.get('shint','0');
     if(n<2){S.set('shint',n+1);setTimeout(()=>toast('Shorts 的原生字幕位置無法調整；匯入逐字稿或設定字幕 API 後會改用下方自製字幕',null,6000),1500)}
@@ -432,18 +480,140 @@ function updNav(){
   updLoopUI();
 }
 
+/* ----- 章節 ----- */
+function toSec(s){return s.split(':').map(Number).reduce((a,v)=>a*60+v,0)}
+function cleanTitle(s){return s.replace(/<[^>]+>/g,'').replace(/\s+/g,' ').replace(/^[\s\-–—:|.)、]+/,'').trim()}
+function parseChapters(text,min){
+  const lead=[],trail=[];
+  String(text||'').replace(/\r/g,'').split('\n').forEach(raw=>{
+    const line=raw.trim();if(!line)return;
+    let m=line.match(/^[\s\-–—•·*▶►>\[\(（【]*((?:\d{1,2}:)?\d{1,2}:\d{2})[\]\)）】]?[\s\-–—:|.)、]*(.*)$/);
+    if(m&&m[2]){const t=cleanTitle(m[2]);if(t)lead.push({start:toSec(m[1]),title:t});return}
+    m=line.match(/^(.*?)[\s\-–—:|(\[（]+((?:\d{1,2}:)?\d{1,2}:\d{2})[\])）]?$/);
+    if(m&&m[1]){const t=cleanTitle(m[1]);if(t)trail.push({start:toSec(m[2]),title:t})}
+  });
+  const need=Math.max(min||1,1);
+  const list=lead.length>=need?lead:(trail.length>=need?trail:[]);
+  list.sort((a,b)=>a.start-b.start);
+  const out=[];
+  list.forEach(c=>{if(!out.length||c.start>out[out.length-1].start)out.push(c)});
+  return out.length>=need?out:[];
+}
+function chIdxAt(t){
+  let lo=0,hi=chapters.length-1,idx=-1;
+  while(lo<=hi){const m=(lo+hi)>>1;if(chapters[m].start<=t){idx=m;lo=m+1}else hi=m-1}
+  return idx;
+}
+function saveCh(){
+  if(!vid)return;
+  if(chapters.length)CH[vid]={ts:Date.now(),list:chapters};else delete CH[vid];
+  const keys=Object.keys(CH);
+  if(keys.length>40)keys.sort((a,b)=>CH[a].ts-CH[b].ts).slice(0,keys.length-40).forEach(k=>delete CH[k]);
+  J.set('ytp_ch',CH);
+}
+function setChapters(list,opt){
+  const save=!opt||opt.save!==false;
+  chapters=(list||[]).slice();
+  renderChapters();renderTicks();updChBar(true);
+  if(save)saveCh();
+}
+function renderChapters(){
+  const n=chapters.length;
+  $('tabC').textContent=n?'章節 '+n:'章節';
+  $('chCount').textContent=n?n+' 個':'';
+  const html=n?chapters.map((c,i)=>`<div class="ch" data-i="${i}"><div class="t">${fmt(c.start)}</div><div class="n">${esc(c.title)}</div></div>`).join(''):'';
+  $('chPanelList').innerHTML=html;
+  $('chList').innerHTML=n?html:'<div class="empty">這支影片還沒有章節資料。<br>• 用書籤小工具從 YouTube 頁面開啟，會自動帶入章節<br>• 或到 ⚙ 設定 YouTube Data API Key／字幕 API，自動抓取<br>• 或把說明欄的時間軸貼進來：<br><button id="chOpenImp" style="margin-top:8px">貼上章節</button></div>';
+}
+function renderTicks(){
+  const el=$('ticks');
+  if(!chapters.length||!tickDur){el.innerHTML='';return}
+  el.innerHTML=chapters.filter(c=>c.start>0&&c.start<tickDur)
+    .map(c=>`<i style="left:calc(14px + (100% - 28px) * ${(c.start/tickDur).toFixed(4)} - 1px)"></i>`).join('');
+}
+function updChBar(force,t){
+  const bar=$('chBar');
+  if(!chapters.length){bar.hidden=true;chIdx=-1;return}
+  bar.hidden=false;
+  if(t==null)t=(started&&playerReady)?player.getCurrentTime():(pend?pend.start:0);
+  const i=chIdxAt(t);
+  if(i===chIdx&&!force)return;
+  chIdx=i;
+  $('chNow').textContent=i>=0?(i+1)+'/'+chapters.length+'　'+chapters[i].title:'章節 · '+chapters.length+' 個';
+  [$('chList'),$('chPanelList')].forEach(l=>{
+    const kids=l.children;
+    for(let k=0;k<kids.length;k++)kids[k].classList.toggle('on',k===i);
+    const el=kids[i];
+    if(el&&l.offsetParent!==null&&(force||Date.now()>chScrollUntil))
+      l.scrollTo({top:Math.max(0,el.offsetTop-l.clientHeight*.35),behavior:force?'auto':'smooth'});
+  });
+}
+function chClick(e){
+  if(e.target.id==='chOpenImp'){openImport(true);return}
+  const el=e.target.closest('.ch');if(!el)return;
+  const c=chapters[+el.dataset.i];
+  if(c&&playerReady){clearLoops();player.seekTo(c.start,true);player.playVideo()}
+  $('chPanel').hidden=true;
+}
+['chList','chPanelList'].forEach(id=>{
+  const l=$(id);
+  l.addEventListener('click',chClick);
+  ['touchstart','touchmove','wheel'].forEach(ev=>l.addEventListener(ev,()=>chScrollUntil=Date.now()+4000,{passive:true}));
+});
+$('chBar').onclick=()=>{$('chPanel').hidden=false;updChBar(true);if(fs)showCtrl()};
+$('chClose').onclick=()=>{$('chPanel').hidden=true};
+function showTab(which){
+  const c=which==='ch';
+  $('tabT').classList.toggle('on',!c);$('tabC').classList.toggle('on',c);
+  $('trList').hidden=c;$('chList').hidden=!c;
+  $('trTrans').style.display=c?'none':'';
+  if(c)updChBar(true);
+}
+$('tabT').onclick=()=>showTab('t');
+$('tabC').onclick=()=>showTab('ch');
+
+async function fetchChapters(){
+  const id=vid;
+  if(chapters.length)return;
+  const key=S.get('ytKey','').trim(),base=S.get('apiBase','').trim();
+  let list=[];
+  try{
+    if(key){
+      const r=await fetch('https://www.googleapis.com/youtube/v3/videos?part=snippet&id='+id+'&key='+encodeURIComponent(key));
+      const j=await r.json();
+      const sn=j.items&&j.items[0]&&j.items[0].snippet;
+      if(sn)list=parseChapters(sn.description,3);
+    }
+  }catch(e){}
+  try{
+    if(!list.length&&base){
+      const r=await fetch(base+(base.includes('?')?'&':'?')+'v='+id+'&type=chapters');
+      const j=await r.json();
+      if(j&&!Array.isArray(j)){
+        if(j.description)list=parseChapters(j.description,3);
+        if(!list.length&&Array.isArray(j.chapters)&&j.chapters.length>=2)
+          list=j.chapters.map(c=>({start:+c.start,title:String(c.title||'')})).filter(c=>c.title);
+      }
+    }
+  }catch(e){}
+  if(id!==vid||chapters.length)return;
+  if(list.length){setChapters(list);toast('已載入 '+list.length+' 個章節')}
+}
+
 /* ----- 主計時器 ----- */
 setInterval(()=>{
   if(!playerReady||typeof player.getCurrentTime!=='function')return;
   let t,d;try{t=player.getCurrentTime();d=player.getDuration()||0}catch{return}
   if(!scrubbing){seek.max=d||100;seek.value=t;$('tcur').textContent=fmt(t)}
   $('tdur').textContent=fmt(d);
+  if(d&&d!==tickDur){tickDur=d;renderTicks()}
   if(playing){
     if(loopA!=null&&loopB!=null&&t>=loopB-0.05){player.seekTo(loopA,true);return}
     if(sentLoop>=0&&cues[sentLoop]&&t>=cues[sentLoop].end-0.05){player.seekTo(cues[sentLoop].start,true);return}
     const now=Date.now();if(started&&now-lastSave>3000){lastSave=now;savePos()}
   }
   syncCue(t);
+  if(chapters.length&&started)updChBar(false,t);
 },100);
 
 /* ----- 字幕模式：原生 / 自製疊加 / 關 ----- */
@@ -625,7 +795,7 @@ function syncCue(t){
     if(kids[lastActive])kids[lastActive].classList.remove('on');
     const el=kids[idx];
     if(el){el.classList.add('on');
-      if(Date.now()>userScrollUntil)listEl.scrollTo({top:Math.max(0,el.offsetTop-listEl.clientHeight*.35),behavior:'smooth'})}
+      if(Date.now()>userScrollUntil&&listEl.offsetParent!==null)listEl.scrollTo({top:Math.max(0,el.offsetTop-listEl.clientHeight*.35),behavior:'smooth'})}
     lastActive=idx;
   }
   if(capMode==='own'){
@@ -677,7 +847,12 @@ const sheets=document.querySelectorAll('.sheet');
 const closeSheets=()=>sheets.forEach(s=>s.classList.remove('on'));
 sheets.forEach(s=>s.addEventListener('click',e=>{if(e.target===s)closeSheets()}));
 document.querySelectorAll('.closeSheet').forEach(b=>b.onclick=closeSheets);
-$('trImport').onclick=()=>$('sheetImp').classList.add('on');
+function openImport(toChapters){
+  $('chMsg').textContent='';
+  $('sheetImp').classList.add('on');
+  if(toChapters)setTimeout(()=>{try{$('chText').scrollIntoView({block:'center'});$('chText').focus()}catch(e){}},60);
+}
+$('trImport').onclick=()=>openImport($('tabC').classList.contains('on'));
 $('applyPaste').onclick=()=>{const a=parseText($('paste').value);if(a.length){setCues(a);closeSheets()}};
 $('clearCues').onclick=()=>{$('paste').value='';capTouched=false;setCues([]);capMode='native';applyCap()};
 $('pickFile').onclick=()=>$('file').click();
@@ -687,10 +862,30 @@ $('file').onchange=async e=>{
   const a=parseText(txt);if(a.length){setCues(a);closeSheets()}
   e.target.value='';
 };
+$('applyCh').onclick=()=>{
+  const l=parseChapters($('chText').value,1);
+  if(!l.length){$('chMsg').textContent='找不到時間軸，格式例如：0:00 開場';return}
+  setChapters(l);showTab('ch');closeSheets();
+};
+$('clearCh').onclick=()=>{$('chText').value='';setChapters([]);$('chMsg').textContent='已清除章節'};
 
+/* ----- 書籤小工具（函式原始碼壓成一行，已填入本站網址） ----- */
 function bmCode(){
   const base=location.origin+location.pathname;
-  return "javascript:(function(){var d=document,a=[].slice.call(d.querySelectorAll('video')),v=a.filter(function(x){return!x.paused})[0]||a[0],t=v?Math.floor(v.currentTime):0;if(v)v.pause();var u='"+base+"?u='+encodeURIComponent(location.href)+'&t='+t;if(!window.open(u,'ytplayer'))location.href=u})();";
+  const fn=function(){
+    var d=document,a=[].slice.call(d.querySelectorAll('video')),v=a.filter(function(x){return !x.paused})[0]||a[0],t=v?Math.floor(v.currentTime):0,w=window.open('about:blank','ytplayer'),H=String.fromCharCode(35);
+    if(v)v.pause();
+    function F(s){var h=Math.floor(s/3600),m=Math.floor((s-h*3600)/60),x=s-h*3600-m*60;return (h?h+':'+(m<10?'0':'')+m:m)+':'+(x<10?'0':'')+x}
+    function J(s){try{return JSON.parse('"'+s+'"')}catch(e){return s}}
+    function G(c){var u='__BASE__?u='+encodeURIComponent(location.href)+'&t='+t+(c?H+'c='+encodeURIComponent(c):'');if(w)w.location.href=u;else location.href=u}
+    fetch(location.href,{credentials:'include'}).then(function(r){return r.text()}).then(function(h){
+      var o=[],m=h.match(/"shortDescription":"((?:[^"\\]|\\.)*)"/),re,k={},s;
+      if(m)o=J(m[1]).split('\n').filter(function(l){return /(\d{1,2}:)?\d{1,2}:\d{2}/.test(l)});
+      if(o.length<3){o=[];re=/"chapterRenderer":\{"title":\{"simpleText":"((?:[^"\\]|\\.)*)"\},"timeRangeStartMillis":(\d+)/g;while(m=re.exec(h)){s=Math.floor(m[2]/1000);if(!k[s]){k[s]=1;o.push(F(s)+' '+J(m[1]))}}}
+      G(o.slice(0,60).map(function(l){return l.slice(0,80)}).join('\n'));
+    }).catch(function(){G('')});
+  };
+  return 'javascript:('+fn.toString().replace(/\s*\n\s*/g,' ').replace('__BASE__',base)+')();';
 }
 function renderHist(){
   const ids=Object.keys(hist).sort((a,b)=>hist[b].ts-hist[a].ts),el=$('histList');
@@ -707,7 +902,7 @@ $('histList').addEventListener('click',e=>{
 });
 $('clearHist').onclick=()=>{hist={};J.set('ytp_hist',hist);try{localStorage.removeItem('ytp_last')}catch{}renderHist()};
 $('gear').onclick=()=>{
-  $('apiBase').value=S.get('apiBase','');$('trUrl').value=S.get('trUrl','');
+  $('apiBase').value=S.get('apiBase','');$('trUrl').value=S.get('trUrl','');$('ytKey').value=S.get('ytKey','');
   $('skipSel').value=String(SKIP);$('autoLast').checked=S.get('autoLast','1')==='1';
   $('bmCode').value=bmCode();renderHist();$('sheetSet').classList.add('on');
 };
@@ -717,10 +912,11 @@ $('bmCopy').onclick=async()=>{
   b.textContent='已複製 ✓';setTimeout(()=>b.textContent='複製書籤代碼',1500);
 };
 $('saveSet').onclick=()=>{
-  S.set('apiBase',$('apiBase').value.trim());S.set('trUrl',$('trUrl').value.trim());
+  S.set('apiBase',$('apiBase').value.trim());S.set('trUrl',$('trUrl').value.trim());S.set('ytKey',$('ytKey').value.trim());
   SKIP=parseInt($('skipSel').value,10)||10;S.set('skip',SKIP);applySkip();
   S.set('autoLast',$('autoLast').checked?'1':'0');
-  closeSheets();if(vid)fetchTranscript();
+  closeSheets();
+  if(vid){fetchTranscript();if(!chapters.length)fetchChapters()}
 };
 
 /* ----- 輸入網址 ----- */
@@ -750,10 +946,11 @@ addEventListener('keydown',e=>{
 applyFont();applySkip();$('bRate').textContent=rate.toFixed(1)+'×';updNav();
 (function init(){
   const p=new URLSearchParams(location.search),q=p.get('u');
+  const cText=new URLSearchParams(location.hash.replace(/^#/,'')).get('c');   /* 書籤帶入的章節 */
   if(q){
     const info=parseYT(q);
     try{history.replaceState(null,'',location.pathname)}catch(e){}   /* 清掉參數，避免加入主畫面時存到帶參數的網址 */
-    if(info){const tt=parseT(p.get('t'));if(tt>0)info.t=tt;$('url').value=q;loadVideo(info)}
+    if(info){const tt=parseT(p.get('t'));if(tt>0)info.t=tt;if(cText)info.c=cText;$('url').value=q;loadVideo(info)}
     else setStatus('無法辨識的 YouTube 網址');
   }else if(S.get('autoLast','1')==='1'){
     const last=S.get('ytp_last');
