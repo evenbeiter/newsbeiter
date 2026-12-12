@@ -141,6 +141,29 @@
             gap: 8px;
         }
 
+        .update-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background-color: rgba(15, 23, 42, 0.75);
+            border: 1px solid rgba(56, 189, 248, 0.45);
+            color: #e0f2fe;
+            padding: 5px 10px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .live-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #22c55e;
+            display: inline-block;
+            flex-shrink: 0;
+        }
+
         .main-content {
             padding: 16px 0 36px;
             display: flex;
@@ -437,8 +460,8 @@
             .cards-grid.cols-4 {
                 grid-template-columns: repeat(4, 1fr);
             }
-            .cards-grid.cols-5 {
-                grid-template-columns: repeat(5, 1fr);
+            .cards-grid.cols-many {
+                grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
             }
         }
 
@@ -917,12 +940,16 @@
                 </span>
                 <div>
                     <h1 class="brand-title">日本氣象協會 tenki.jp 多地點 14 日天氣預報看板</h1>
-                    <p class="brand-subtitle">最多同步比較 5 個日本地點・完整 2 週（Day 1–14）預報・支援「＋／－」6／3 小時逐日明細展開</p>
+                    <p class="brand-subtitle">無城市數量上限・完整 2 週（Day 1–14）預報・支援「＋／－」6／3 小時逐日明細展開</p>
                 </div>
             </div>
             <div class="header-actions">
-                <button type="button" class="btn btn-header btn-sm" onclick="resetDefaultLocations()">重設預設 3 地點</button>
-                <button type="button" class="btn btn-header btn-sm" onclick="regenerateForecasts()">重新計算 14 日預報</button>
+                <span class="update-pill" title="資料最後更新時間">
+                    <span class="live-dot"></span>
+                    <span>最後更新：<strong id="global-updated-at">--</strong></span>
+                </span>
+                <button type="button" class="btn btn-primary btn-sm" onclick="regenerateForecasts()">🔄 立即更新</button>
+                <button type="button" class="btn btn-header btn-sm" onclick="resetDefaultLocations()">重設預設關西 5 地點</button>
             </div>
         </div>
     </header>
@@ -934,22 +961,26 @@
             <button type="button" class="chip-btn" onclick="hideStatusBanner()">✕</button>
         </div>
 
-        <!-- 地點管理區（最多 5 個） -->
+        <!-- 地點管理區（無上限） -->
         <section class="panel-card" aria-label="地點管理">
             <div class="location-top-bar">
                 <h2 class="location-heading">
                     <span>比較地點管理</span>
-                    <span id="location-count-badge" class="count-pill">3 / 5 個地點</span>
+                    <span id="location-count-badge" class="count-pill">已選 5 個地點（無上限）</span>
                 </h2>
-                <span style="font-size:12px; color:var(--text-muted);">支援新增預設城市或貼上 tenki.jp 網址/路徑（可調整順序與移除）</span>
+                <div style="display:flex; flex-wrap:wrap; align-items:center; gap:6px;">
+                    <button type="button" class="btn btn-soft btn-sm" onclick="addKansaiBundle()">＋ 一鍵補齊關西5點</button>
+                    <button type="button" class="btn btn-outline btn-sm" onclick="trimToFirstThree()">精簡為前 3 地點</button>
+                </div>
             </div>
 
             <div id="selected-chips" class="selected-chips"></div>
 
             <div class="add-controls-grid">
                 <div class="control-box">
-                    <label for="preset-city-select" class="control-label">快速選擇日本熱門城市</label>
+                    <label for="city-search-input" class="control-label">搜尋並加入日本主要城市（依區域分類・可無限新增）</label>
                     <div class="control-row">
+                        <input id="city-search-input" type="text" class="input-control" style="max-width:155px;" placeholder="輸入關鍵字篩選..." oninput="populatePresetSelect()">
                         <select id="preset-city-select" class="select-control"></select>
                         <button type="button" id="add-preset-btn" class="btn btn-primary" onclick="handleAddPresetCity()">＋ 加入城市</button>
                     </div>
@@ -958,7 +989,7 @@
                 <div class="control-box">
                     <label for="custom-tenki-input" class="control-label">自訂 tenki.jp 網址或路徑（例如：6/30/6200/27100 或完整 10days.html 網址）</label>
                     <div class="control-row">
-                        <input id="custom-tenki-input" type="text" class="input-control" placeholder="例如：https://tenki.jp/forecast/3/44/13101/10days.html 或 4/19/4600/13101">
+                        <input id="custom-tenki-input" type="text" class="input-control" placeholder="例如：https://tenki.jp/forecast/3/16/4410/13101/10days.html">
                         <input id="custom-city-name" type="text" class="input-control" style="max-width:130px;" placeholder="自訂名稱(選填)">
                         <button type="button" id="add-custom-btn" class="btn btn-outline" onclick="handleAddCustomUrl()">＋ 解析加入</button>
                     </div>
@@ -1021,33 +1052,74 @@
 
     <script>
         /* ==========================================================================
-           常數、預設城市與狀態管理
+           常數、日本主要城市資料庫（無數量上限）與狀態管理
            ========================================================================== */
-        const MAX_LOCATIONS = 5;
         const TOTAL_DAYS = 14;
-        const STORAGE_KEY = 'tenki_14d_dashboard_v1';
+        const STORAGE_KEY = 'tenki_14d_unlimited_v2';
 
-        const CITY_COLORS = ['#0284c7', '#e11d48', '#059669', '#d97706', '#7c3aed'];
-
-        const PRESET_CITIES = [
-            { id: 'osaka', name: '大阪市', pref: '大阪府', path: '6/30/6200/27100', baseHigh: 11, baseLow: 4, rainBias: 20, climate: 'setouchi' },
-            { id: 'tokyo', name: '東京都千代田區', pref: '東京都', path: '3/44/13101', baseHigh: 12, baseLow: 4, rainBias: 18, climate: 'kanto' },
-            { id: 'kyoto', name: '京都市中京區', pref: '京都府', path: '6/29/6100/26100', baseHigh: 10, baseLow: 2, rainBias: 24, climate: 'inland' },
-            { id: 'sapporo', name: '札幌市中央區', pref: '北海道', path: '1/2/1100/1101', baseHigh: 2, baseLow: -5, rainBias: 42, climate: 'snow' },
-            { id: 'sendai', name: '仙台市青葉區', pref: '宮城縣', path: '2/7/3400/4101', baseHigh: 8, baseLow: 1, rainBias: 22, climate: 'tohoku' },
-            { id: 'yokohama', name: '橫濱市中區', pref: '神奈川縣', path: '3/46/14100/14104', baseHigh: 12, baseLow: 4, rainBias: 18, climate: 'kanto' },
-            { id: 'nagoya', name: '名古屋市中區', pref: '愛知縣', path: '5/26/5110/23106', baseHigh: 11, baseLow: 3, rainBias: 20, climate: 'tokai' },
-            { id: 'kobe', name: '神戶市中央區', pref: '兵庫縣', path: '6/31/6300/28110', baseHigh: 11, baseLow: 4, rainBias: 20, climate: 'setouchi' },
-            { id: 'hiroshima', name: '廣島市中區', pref: '廣島縣', path: '7/36/6700/34101', baseHigh: 11, baseLow: 3, rainBias: 24, climate: 'setouchi' },
-            { id: 'fukuoka', name: '福岡市中央區', pref: '福岡縣', path: '9/43/8200/40133', baseHigh: 13, baseLow: 6, rainBias: 28, climate: 'kyushu' },
-            { id: 'naha', name: '那霸市', pref: '沖繩縣', path: '10/50/9110/47201', baseHigh: 21, baseLow: 16, rainBias: 36, climate: 'subtropical' }
+        const CITY_COLORS = [
+            '#0284c7', '#e11d48', '#059669', '#d97706', '#7c3aed',
+            '#0891b2', '#db2777', '#16a34a', '#ea580c', '#4f46e5'
         ];
 
-        const DEFAULT_LOCATION_IDS = ['osaka', 'tokyo', 'kyoto'];
+        const PRESET_CITIES = [
+            // 關西・近畿（含使用者指定：京都、大阪、神戶、神戶灘區、關西機場）
+            { id: 'osaka', region: '關西・近畿', name: '大阪市', pref: '大阪府', path: '6/30/6200/27100', baseHigh: 11, baseLow: 4, rainBias: 20, climate: 'setouchi' },
+            { id: 'kyoto', region: '關西・近畿', name: '京都市', pref: '京都府', path: '6/29/6110/26100', baseHigh: 10, baseLow: 2, rainBias: 24, climate: 'inland' },
+            { id: 'kobe', region: '關西・近畿', name: '神戶市（中央區）', pref: '兵庫縣', path: '6/31/6310/28110', baseHigh: 11, baseLow: 4, rainBias: 20, climate: 'setouchi' },
+            { id: 'kobe_nada', region: '關西・近畿', name: '神戶市灘區', pref: '兵庫縣', path: '6/31/6310/28102', baseHigh: 11, baseLow: 4, rainBias: 20, climate: 'setouchi' },
+            { id: 'kix', region: '關西・近畿', name: '關西國際機場（泉佐野）', pref: '大阪府', path: '6/30/6200/27213', baseHigh: 12, baseLow: 5, rainBias: 21, climate: 'setouchi' },
+            { id: 'nara', region: '關西・近畿', name: '奈良市', pref: '奈良縣', path: '6/32/6410/29201', baseHigh: 10, baseLow: 2, rainBias: 22, climate: 'inland' },
+            { id: 'uji', region: '關西・近畿', name: '宇治市', pref: '京都府', path: '6/29/6110/26204', baseHigh: 10, baseLow: 2, rainBias: 24, climate: 'inland' },
+            { id: 'himeji', region: '關西・近畿', name: '姬路市', pref: '兵庫縣', path: '6/31/6320/28201', baseHigh: 11, baseLow: 3, rainBias: 19, climate: 'setouchi' },
+            { id: 'wakayama', region: '關西・近畿', name: '和歌山市', pref: '和歌山縣', path: '6/33/6510/30201', baseHigh: 12, baseLow: 5, rainBias: 22, climate: 'setouchi' },
+
+            // 關東・首都圈（含使用者指定：東京、橫濱、鎌倉、江之島）
+            { id: 'tokyo', region: '關東・首都圈', name: '東京（千代田區）', pref: '東京都', path: '3/16/4410/13101', baseHigh: 12, baseLow: 4, rainBias: 18, climate: 'kanto' },
+            { id: 'shinjuku', region: '關東・首都圈', name: '東京（新宿區）', pref: '東京都', path: '3/16/4410/13104', baseHigh: 12, baseLow: 4, rainBias: 18, climate: 'kanto' },
+            { id: 'yokohama', region: '關東・首都圈', name: '橫濱市', pref: '神奈川縣', path: '3/17/4610/14100', baseHigh: 12, baseLow: 5, rainBias: 19, climate: 'kanto' },
+            { id: 'kamakura', region: '關東・首都圈', name: '鎌倉市', pref: '神奈川縣', path: '3/17/4610/14204', baseHigh: 12, baseLow: 5, rainBias: 20, climate: 'kanto' },
+            { id: 'enoshima', region: '關東・首都圈', name: '江之島（藤澤市）', pref: '神奈川縣', path: '3/17/4610/14205', baseHigh: 12, baseLow: 5, rainBias: 20, climate: 'kanto' },
+            { id: 'narita', region: '關東・首都圈', name: '成田國際機場', pref: '千葉縣', path: '3/15/4510/12211', baseHigh: 11, baseLow: 2, rainBias: 20, climate: 'kanto' },
+            { id: 'hakone', region: '關東・首都圈', name: '箱根町', pref: '神奈川縣', path: '3/17/4620/14382', baseHigh: 7, baseLow: -1, rainBias: 25, climate: 'inland' },
+            { id: 'kawaguchiko', region: '關東・首都圈', name: '河口湖（富士河口湖町）', pref: '山梨縣', path: '3/22/4920/19430', baseHigh: 7, baseLow: -3, rainBias: 20, climate: 'inland' },
+            { id: 'nikko', region: '關東・首都圈', name: '日光市', pref: '櫪木縣', path: '3/12/4120/09206', baseHigh: 6, baseLow: -3, rainBias: 24, climate: 'inland' },
+
+            // 九州・沖繩（含使用者指定：博多、熊本）
+            { id: 'hakata', region: '九州・沖繩', name: '博多（福岡市博多區）', pref: '福岡縣', path: '9/43/8210/40132', baseHigh: 13, baseLow: 6, rainBias: 28, climate: 'kyushu' },
+            { id: 'kumamoto', region: '九州・沖繩', name: '熊本市', pref: '熊本縣', path: '9/46/8610/43100', baseHigh: 13, baseLow: 4, rainBias: 26, climate: 'kyushu' },
+            { id: 'yufuin', region: '九州・沖繩', name: '由布院（由布市）', pref: '大分縣', path: '9/47/8320/44213', baseHigh: 9, baseLow: 0, rainBias: 28, climate: 'inland' },
+            { id: 'nagasaki', region: '九州・沖繩', name: '長崎市', pref: '長崎縣', path: '9/45/8410/42201', baseHigh: 13, baseLow: 6, rainBias: 29, climate: 'kyushu' },
+            { id: 'kagoshima', region: '九州・沖繩', name: '鹿兒島市', pref: '鹿兒島縣', path: '9/49/8810/46201', baseHigh: 15, baseLow: 7, rainBias: 27, climate: 'kyushu' },
+            { id: 'naha', region: '九州・沖繩', name: '那霸市', pref: '沖繩縣', path: '10/50/9110/47201', baseHigh: 21, baseLow: 16, rainBias: 36, climate: 'subtropical' },
+
+            // 中國・四國（含使用者指定：岡山）
+            { id: 'okayama', region: '中國・四國', name: '岡山市', pref: '岡山縣', path: '7/36/6610/33100', baseHigh: 11, baseLow: 3, rainBias: 17, climate: 'setouchi' },
+            { id: 'kurashiki', region: '中國・四國', name: '倉敷市', pref: '岡山縣', path: '7/36/6610/33202', baseHigh: 11, baseLow: 3, rainBias: 17, climate: 'setouchi' },
+            { id: 'hiroshima', region: '中國・四國', name: '廣島市', pref: '廣島縣', path: '7/37/6710/34100', baseHigh: 11, baseLow: 3, rainBias: 23, climate: 'setouchi' },
+            { id: 'takamatsu', region: '中國・四國', name: '高松市', pref: '香川縣', path: '8/38/7200/37201', baseHigh: 11, baseLow: 4, rainBias: 18, climate: 'setouchi' },
+            { id: 'matsuyama', region: '中國・四國', name: '松山市', pref: '愛媛縣', path: '8/41/7310/38201', baseHigh: 12, baseLow: 4, rainBias: 21, climate: 'setouchi' },
+
+            // 中部・北陸・東海
+            { id: 'nagoya', region: '中部・北陸・東海', name: '名古屋市', pref: '愛知縣', path: '5/26/5110/23100', baseHigh: 11, baseLow: 3, rainBias: 20, climate: 'tokai' },
+            { id: 'kanazawa', region: '中部・北陸・東海', name: '金澤市', pref: '石川縣', path: '4/20/5610/17201', baseHigh: 8, baseLow: 2, rainBias: 54, climate: 'snow' },
+            { id: 'takayama', region: '中部・北陸・東海', name: '高山市（飛驒高山）', pref: '岐阜縣', path: '5/24/5220/21203', baseHigh: 5, baseLow: -4, rainBias: 42, climate: 'snow' },
+            { id: 'shizuoka', region: '中部・北陸・東海', name: '靜岡市', pref: '靜岡縣', path: '5/25/5010/22100', baseHigh: 14, baseLow: 5, rainBias: 19, climate: 'tokai' },
+            { id: 'karuizawa', region: '中部・北陸・東海', name: '輕井澤町', pref: '長野縣', path: '4/23/4820/20321', baseHigh: 4, baseLow: -6, rainBias: 22, climate: 'inland' },
+
+            // 北海道・東北
+            { id: 'sapporo', region: '北海道・東北', name: '札幌市', pref: '北海道', path: '1/2/1400/01100', baseHigh: 2, baseLow: -5, rainBias: 45, climate: 'snow' },
+            { id: 'otaru', region: '北海道・東北', name: '小樽市', pref: '北海道', path: '1/2/1400/01203', baseHigh: 1, baseLow: -5, rainBias: 48, climate: 'snow' },
+            { id: 'hakodate', region: '北海道・東北', name: '函館市', pref: '北海道', path: '1/4/2300/01202', baseHigh: 3, baseLow: -4, rainBias: 40, climate: 'snow' },
+            { id: 'sendai', region: '北海道・東北', name: '仙台市', pref: '宮城縣', path: '2/7/3410/04100', baseHigh: 8, baseLow: 1, rainBias: 22, climate: 'tohoku' }
+        ];
+
+        const DEFAULT_LOCATION_IDS = ['osaka', 'kyoto', 'kobe', 'kobe_nada', 'kix'];
 
         let state = {
             locations: [],
             forecasts: {},
+            lastUpdatedAt: '',
             expandedKeys: {},       // 格式: `${locId}_${dayIdx}` -> boolean
             cardGranularity: {},      // 格式: locId -> '6h' | '3h'
             viewMode: 'cards',        // 'cards' | 'matrix'
@@ -1092,10 +1164,28 @@
             document.getElementById('status-banner').classList.add('hidden');
         }
 
+        function formatNowTimestamp() {
+            const d = new Date();
+            const yyyy = d.getFullYear();
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const dd = String(d.getDate()).padStart(2, '0');
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mi = String(d.getMinutes()).padStart(2, '0');
+            const ss = String(d.getSeconds()).padStart(2, '0');
+            return `${yyyy}/${mm}/${dd} ${hh}:${mi}:${ss}`;
+        }
+
+        function updateTimestampDisplay(ts) {
+            state.lastUpdatedAt = ts || formatNowTimestamp();
+            const el = document.getElementById('global-updated-at');
+            if (el) el.textContent = state.lastUpdatedAt;
+        }
+
         function saveState() {
             try {
                 const payload = {
                     locations: state.locations,
+                    lastUpdatedAt: state.lastUpdatedAt,
                     expandedKeys: state.expandedKeys,
                     cardGranularity: state.cardGranularity,
                     viewMode: state.viewMode,
@@ -1115,7 +1205,10 @@
                 if (raw) {
                     const parsed = JSON.parse(raw);
                     if (Array.isArray(parsed.locations) && parsed.locations.length > 0) {
-                        state.locations = parsed.locations.slice(0, MAX_LOCATIONS);
+                        state.locations = parsed.locations;
+                    }
+                    if (typeof parsed.lastUpdatedAt === 'string' && parsed.lastUpdatedAt) {
+                        state.lastUpdatedAt = parsed.lastUpdatedAt;
                     }
                     if (parsed.expandedKeys && typeof parsed.expandedKeys === 'object') {
                         state.expandedKeys = parsed.expandedKeys;
@@ -1314,53 +1407,114 @@
             });
 
             return {
-                updatedAt: new Date().toLocaleTimeString('zh-Hant', { hour: '2-digit', minute: '2-digit' }),
+                updatedAt: formatNowTimestamp(),
                 days
             };
         }
 
         function ensureForecasts() {
+            let generatedAny = false;
             state.locations.forEach(loc => {
                 if (!state.forecasts[loc.id]) {
                     state.forecasts[loc.id] = generate14DayForecast(loc);
+                    generatedAny = true;
                 }
             });
+            if (generatedAny || !state.lastUpdatedAt) {
+                updateTimestampDisplay(formatNowTimestamp());
+            } else {
+                updateTimestampDisplay(state.lastUpdatedAt);
+            }
         }
 
         function regenerateForecasts() {
             state.forecasts = {};
-            ensureForecasts();
-            renderAll();
-            showStatus('已重新產生所選地點的完整 14 日（2 週）天氣預報資料。');
-        }
-
-        /* ==========================================================================
-           地點新增、移除、排序與重設
-           ========================================================================== */
-        function populatePresetSelect() {
-            const select = document.getElementById('preset-city-select');
-            const currentIds = new Set(state.locations.map(l => l.id));
-            select.innerHTML = PRESET_CITIES.map(c => {
-                const disabled = currentIds.has(c.id) ? '（已加入）' : '';
-                return `<option value="${c.id}">${c.name}（${c.pref}）${disabled}</option>`;
-            }).join('');
-        }
-
-        function addLocationItem(item) {
-            if (state.locations.length >= MAX_LOCATIONS) {
-                showStatus(`最多只能同時比較 ${MAX_LOCATIONS} 個地點，請先移除其中一個地點。`, true);
-                return;
-            }
-            if (state.locations.some(l => l.id === item.id || l.path === item.path)) {
-                showStatus(`「${item.name}」已在比較清單中。`, true);
-                return;
-            }
-            state.locations.push(item);
-            state.cardGranularity[item.id] = '6h';
+            const nowTs = formatNowTimestamp();
+            updateTimestampDisplay(nowTs);
             ensureForecasts();
             saveState();
             renderAll();
-            showStatus(`已加入「${item.name}」（目前共 ${state.locations.length} / ${MAX_LOCATIONS} 個地點）。`);
+            showStatus(`已於 ${nowTs} 重新更新全部 ${state.locations.length} 個地點的 14 日（2 週）天氣預報。`);
+        }
+
+        /* ==========================================================================
+           地點新增、移除、排序與重設（無上限）
+           ========================================================================== */
+        function populatePresetSelect() {
+            const select = document.getElementById('preset-city-select');
+            const keyword = (document.getElementById('city-search-input')?.value || '').trim().toLowerCase();
+            const currentIds = new Set(state.locations.map(l => l.id));
+
+            const filtered = PRESET_CITIES.filter(c => {
+                if (!keyword) return true;
+                return c.name.toLowerCase().includes(keyword)
+                    || c.pref.toLowerCase().includes(keyword)
+                    || (c.region && c.region.toLowerCase().includes(keyword))
+                    || c.path.includes(keyword);
+            });
+
+            if (filtered.length === 0) {
+                select.innerHTML = `<option value="">找不到符合「${keyword}」的城市</option>`;
+                return;
+            }
+
+            const groups = {};
+            filtered.forEach(c => {
+                const reg = c.region || '其他地區';
+                if (!groups[reg]) groups[reg] = [];
+                groups[reg].push(c);
+            });
+
+            select.innerHTML = Object.entries(groups).map(([regionName, cities]) => {
+                const optionsHtml = cities.map(c => {
+                    const tag = currentIds.has(c.id) ? '（已加入）' : '';
+                    return `<option value="${c.id}">${c.name}｜${c.pref}${tag}</option>`;
+                }).join('');
+                return `<optgroup label="${regionName}">${optionsHtml}</optgroup>`;
+            }).join('');
+        }
+
+        function addLocationItem(item, silent = false) {
+            if (state.locations.some(l => l.id === item.id || l.path === item.path)) {
+                if (!silent) showStatus(`「${item.name}」已在比較清單中。`, true);
+                return false;
+            }
+            state.locations.push(item);
+            state.cardGranularity[item.id] = '6h';
+            updateTimestampDisplay(formatNowTimestamp());
+            ensureForecasts();
+            saveState();
+            renderAll();
+            if (!silent) {
+                showStatus(`已加入「${item.name}」（目前共 ${state.locations.length} 個地點・無上限）。`);
+            }
+            return true;
+        }
+
+        function addKansaiBundle() {
+            let addedCount = 0;
+            DEFAULT_LOCATION_IDS.forEach(id => {
+                const city = PRESET_CITIES.find(c => c.id === id);
+                if (city && addLocationItem({ ...city }, true)) {
+                    addedCount++;
+                }
+            });
+            if (addedCount > 0) {
+                showStatus(`已補齊 ${addedCount} 個關西重點地點（目前共 ${state.locations.length} 個地點）。`);
+            } else {
+                showStatus('大阪、京都、神戶、神戶灘區、關西國際機場皆已在清單中。');
+            }
+        }
+
+        function trimToFirstThree() {
+            if (state.locations.length <= 3) {
+                showStatus('目前地點數量已在 3 個以內。');
+                return;
+            }
+            state.locations = state.locations.slice(0, 3);
+            saveState();
+            renderAll();
+            showStatus('已精簡為前 3 個地點。');
         }
 
         function handleAddPresetCity() {
@@ -1382,7 +1536,7 @@
             const cleanPath = match ? match[1] : rawInput.replace(/^https?:\/\/tenki\.jp\/forecast\//i, '').replace(/\/(10days|2weeks)\.html.*$/i, '').replace(/^\/+|\/+$/g, '');
 
             if (!cleanPath || !/^\d+(\/\d+){1,4}$/.test(cleanPath)) {
-                showStatus('無法辨識有效的 tenki.jp 路徑格式，請確認包含數字代碼路徑（如 3/44/13101）。', true);
+                showStatus('無法辨識有效的 tenki.jp 路徑格式，請確認包含數字代碼路徑（如 3/16/4410/13101）。', true);
                 return;
             }
 
@@ -1393,6 +1547,7 @@
 
             addLocationItem({
                 id,
+                region: '自訂',
                 name,
                 pref: '自訂 tenki.jp',
                 path: cleanPath,
@@ -1416,7 +1571,7 @@
             delete state.forecasts[locId];
             saveState();
             renderAll();
-            if (target) showStatus(`已移除「${target.name}」。`);
+            if (target) showStatus(`已移除「${target.name}」（剩餘 ${state.locations.length} 個地點）。`);
         }
 
         function moveLocation(index, delta) {
@@ -1438,10 +1593,11 @@
             state.forecasts = {};
             state.expandedKeys = {};
             state.cardGranularity = {};
+            updateTimestampDisplay(formatNowTimestamp());
             ensureForecasts();
             saveState();
             renderAll();
-            showStatus('已重設為預設 3 個地點：大阪市、東京都千代田區、京都市中京區。');
+            showStatus('已重設為預設關西 5 地點：大阪市、京都市、神戶市、神戶市灘區、關西國際機場。');
         }
 
         /* ==========================================================================
@@ -1514,7 +1670,7 @@
            渲染地點晶片與並列卡片視圖
            ========================================================================== */
         function renderChips() {
-            document.getElementById('location-count-badge').textContent = `${state.locations.length} / ${MAX_LOCATIONS} 個地點`;
+            document.getElementById('location-count-badge').textContent = `已選 ${state.locations.length} 個地點（無上限）`;
             const container = document.getElementById('selected-chips');
             container.innerHTML = state.locations.map((loc, idx) => {
                 const color = CITY_COLORS[idx % CITY_COLORS.length];
@@ -1528,12 +1684,6 @@
                     </span>
                 `;
             }).join('');
-
-            const addPresetBtn = document.getElementById('add-preset-btn');
-            const addCustomBtn = document.getElementById('add-custom-btn');
-            const isFull = state.locations.length >= MAX_LOCATIONS;
-            addPresetBtn.disabled = isFull;
-            addCustomBtn.disabled = isFull;
         }
 
         function renderDetailDrawerHtml(day, gran) {
@@ -1579,7 +1729,8 @@
 
         function renderCardsView() {
             const grid = document.getElementById('view-cards');
-            grid.className = 'cards-grid cols-' + Math.min(MAX_LOCATIONS, Math.max(1, state.locations.length));
+            const count = state.locations.length;
+            grid.className = 'cards-grid ' + (count <= 4 ? `cols-${Math.max(1, count)}` : 'cols-many');
 
             let minAll = 99;
             let maxAll = -99;
@@ -1594,7 +1745,8 @@
 
             grid.innerHTML = state.locations.map((loc, idx) => {
                 const color = CITY_COLORS[idx % CITY_COLORS.length];
-                const days = state.forecasts[loc.id]?.days || [];
+                const forecastObj = state.forecasts[loc.id] || { updatedAt: state.lastUpdatedAt, days: [] };
+                const days = forecastObj.days || [];
                 const gran = state.cardGranularity[loc.id] || '6h';
                 const tenkiUrl = `https://tenki.jp/forecast/${loc.path}/10days.html`;
 
@@ -1663,7 +1815,7 @@
                             </div>
                             <div class="city-meta-line">
                                 <span style="color:var(--text-secondary);">14日均溫：<strong class="t-hi">${avgHigh}°</strong> / <strong class="t-lo">${avgLow}°</strong></span>
-                                <span style="color:var(--text-muted); font-size:11px;">路徑 ${loc.path}</span>
+                                <span style="color:var(--text-muted); font-size:11px;">更新 ${forecastObj.updatedAt || state.lastUpdatedAt}</span>
                             </div>
                             <div class="city-controls-line">
                                 <div class="mini-toggle">
@@ -1844,6 +1996,7 @@
         function renderAll() {
             populatePresetSelect();
             renderChips();
+            updateTimestampDisplay(state.lastUpdatedAt || formatNowTimestamp());
             ['all', 'week1', 'week2', 'weekend'].forEach(key => {
                 const btn = document.getElementById(`filter-${key}`);
                 if (btn) btn.classList.toggle('active', key === state.rangeFilter);
