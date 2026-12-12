@@ -7,31 +7,31 @@
 <style>
 :root{--bg:rgb(246,246,248);--fg:rgb(29,29,33);--mu:rgb(112,112,122);--bd:rgb(224,224,230);--cd:rgb(255,255,255);--hd:rgb(238,238,243);--ac:rgb(37,99,235);--hi:rgb(214,40,40);--lo:rgb(37,99,235);color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:rgb(20,20,23);--fg:rgb(232,232,236);--mu:rgb(150,150,162);--bd:rgb(50,50,58);--cd:rgb(30,30,35);--hd:rgb(40,40,47);--ac:rgb(96,150,255);--hi:rgb(255,110,110);--lo:rgb(110,170,255)}}
-*{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;overscroll-behavior:none;touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{position:fixed;inset:0;background:var(--bg);color:var(--fg);font:14px/1.4 system-ui,-apple-system,"Segoe UI","Noto Sans TC","Hiragino Sans","Yu Gothic",sans-serif}
 a{color:var(--ac);text-decoration:none}
-#app{display:flex;flex-direction:column;height:100dvh}
+#app{display:flex;flex-direction:column;height:100%}
 #bar,.bar{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));background:var(--cd);border-bottom:1px solid var(--bd)}
 #bar h1,.bar h1{margin:0 auto 0 0;font-size:16px;font-weight:700}
 .btn,select,input[type=text]{font:inherit;color:var(--fg);background:var(--cd);border:1px solid var(--bd);border-radius:8px;padding:6px 12px;line-height:1.2;cursor:pointer;display:inline-block}
 input[type=text]{cursor:text;min-width:0}
+@supports (-webkit-touch-callout:none){input[type=text],select{font-size:16px}}
 .btn:hover{background:var(--hd)}
 .btn.pri{background:var(--ac);border-color:var(--ac);color:#fff}
 .ib{font:inherit;color:var(--fg);background:none;border:0;padding:4px 8px;border-radius:6px;cursor:pointer}
-.ib:hover{background:var(--hd)}
 main{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 14px 0}
-.scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:var(--cd);border:1px solid var(--bd);border-radius:10px}
-.note{flex:none;margin:8px 2px;padding-bottom:env(safe-area-inset-bottom);font-size:12px;color:var(--mu)}
+.scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:none;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;background:var(--cd);border:1px solid var(--bd);border-radius:10px}
+.scroll.v{overflow-x:hidden;touch-action:pan-y}
+.note{flex:none;margin:8px 2px;padding-bottom:max(8px,env(safe-area-inset-bottom));font-size:12px;color:var(--mu)}
 table{border-collapse:separate;border-spacing:0}
-.t th,.t td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:center;font-weight:400;white-space:nowrap;vertical-align:middle}
-.t thead th{position:sticky;top:0;z-index:3;background:var(--hd)}
+.t>thead>tr>th{position:sticky;top:0;z-index:3;background:var(--hd);padding:6px 8px;border-bottom:1px solid var(--bd);text-align:center;font-weight:400;white-space:nowrap}
+.t>tbody>tr>th,.t>tbody>tr>td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:center;font-weight:400;white-space:nowrap;vertical-align:middle}
 .t th.city{position:sticky;left:0;z-index:2;background:var(--cd);text-align:left;min-width:96px;border-right:1px solid var(--bd)}
-.t thead th.city{z-index:4;background:var(--hd)}
+.t>thead>tr>th.city{z-index:4;background:var(--hd)}
 .t .sun{color:var(--hi)}.t .sat{color:var(--lo)}
 .row{cursor:pointer}
-.row:hover th.city{background:var(--hd)}
-.row:hover td{filter:brightness(.95)}
+@media (hover:hover){.row:hover th.city{background:var(--hd)}.row:hover td{filter:brightness(.95)}.hs:hover>td{background:var(--hd)}}
 .cn{font-weight:700;font-size:15px}
 .sub{font-size:11px;color:var(--mu)}
 .c{min-width:64px;font-size:12px;line-height:1.25}
@@ -44,16 +44,41 @@ table{border-collapse:separate;border-spacing:0}
 .fl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:0 0 8px}
 .h2{margin:4px 2px 8px;font-size:20px;font-weight:700}
 .h2 small{font-size:12px;font-weight:400;color:var(--mu)}
-.ct{min-width:min(760px,100vw)}
 .sm{font-size:11px;color:var(--mu)}
-.pl{width:34px;color:var(--ac);font-weight:700}
+/* 單城市表：一律縮到螢幕寬度，不需左右捲動 */
+.ct{width:100%;table-layout:fixed}
+.t th.dc{position:sticky;left:0;z-index:2;background:var(--cd);border-right:1px solid var(--bd);white-space:normal;line-height:1.25}
+.t>thead>tr>th.dc{z-index:4;background:var(--hd)}
+.ct>thead>tr>th{padding:6px 2px;font-size:12px;white-space:normal}
+.ct>tbody>tr>td,.ct>tbody>tr>th{padding:6px 3px;white-space:normal;font-size:13px}
+.dc .sm{color:inherit;opacity:.75}
 .hs{cursor:pointer}
-.hs:hover td{background:var(--hd)}
-tr.subh td{background:var(--hd);color:var(--mu);font-size:12px}
-tr.dd td{white-space:normal;background:var(--bg);text-align:left}
+.hs.open>th.dc{background:var(--hd);box-shadow:inset 3px 0 0 var(--ac)}
+.t>tbody>tr.subh>*{background:var(--hd);color:var(--mu);font-size:11px}
+.t>tbody>tr.dd>td{padding:8px 8px 10px;background:var(--bg);white-space:normal;text-align:left}
 .sunl{color:var(--mu);margin:0 0 8px;font-size:12px}
-.dt{border-collapse:collapse;margin:0 0 10px;background:var(--cd)}
-.t .dt th,.t .dt td{font-size:12px;padding:4px 12px;border:1px solid var(--bd);text-align:center;position:static;background:none}
+/* 明細：合併成單一表 */
+.dt{width:100%;table-layout:fixed;border-collapse:collapse;background:var(--cd)}
+.dt th,.dt td{border:1px solid var(--bd);padding:5px 2px;font-size:12px;text-align:center;font-weight:400;vertical-align:middle;white-space:normal;line-height:1.25}
+.dt th.lb{width:54px;background:var(--hd);color:var(--mu)}
+.dt thead th{background:var(--hd)}
+.dt td.pt{padding:0;background:linear-gradient(to right,var(--bd) 1px,transparent 1px) 0 0/25% 100% repeat-x}
+.dt img{display:block;margin:0 auto 1px}
+.chart{position:relative;height:104px}
+.plot{position:absolute;left:0;right:0;top:26px;height:56px}
+.plot svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.plot polyline{fill:none;stroke:var(--ac);stroke-width:2;stroke-linejoin:round;vector-effect:non-scaling-stroke}
+.dot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--ac);border:2px solid var(--cd);box-sizing:content-box;padding:0}
+.tv{position:absolute;transform:translate(-50%,-150%);font-size:12px;font-weight:600;white-space:nowrap}
+.tv.l{transform:translate(0,-150%);margin-left:3px}
+.tv.r{transform:translate(-100%,-150%);margin-right:3px}
+.axis{position:absolute;left:0;right:0;bottom:0;height:18px}
+.ax{position:absolute;bottom:2px;font-size:11px;color:var(--mu);transform:translateX(-50%);white-space:nowrap}
+.ax.l{transform:none;margin-left:3px}.ax.r{transform:translateX(-100%);margin-right:3px}
+.pr{position:relative}
+.pv{position:absolute;top:50%;transform:translate(-50%,-50%);white-space:nowrap;font-size:12px;line-height:1.2}
+.pv.l{transform:translate(0,-50%);margin-left:3px;text-align:left}
+.pv.r{transform:translate(-100%,-50%);margin-right:3px;text-align:right}
 #mod{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.45)}
 #mod:empty{display:none}
 .box{width:min(700px,96vw);max-height:90dvh;display:flex;flex-direction:column;background:var(--cd);border:1px solid var(--bd);border-radius:14px;overflow:hidden}
@@ -94,7 +119,7 @@ const PRE = [
   ['長崎','9/45/8410/42201',0],['那霸','10/50/9110/47201',0]
 ];
 const $ = s => document.querySelector(s);
-const R = {}, V = {view:'cmp',cur:'',tab:'my',modal:0,op:{},ea:0,msg:'',url:''};
+const R = {}, V = {view:'cmp',cur:'',tab:'my',modal:0,op:{},ea:0,msg:'',url:'',pos:{},k:''};
 const PK = {regions:null,ld:0,rg:'',pf:'',cities:{},q:''};
 const Q = []; let RUN = 0;
 
@@ -195,7 +220,7 @@ async function job(p){
     R[p] = {st:2, days, pub};
     try{ localStorage.setItem(CK+p, JSON.stringify({t:Date.now(), day:new Date().toDateString(), days, pub})); }catch(e){}
   }catch(e){ R[p] = {st:3, err:String(e.message || e)}; }
-  RUN--; pump(); render();
+  RUN--; pump(); softRender();
 }
 
 /* ---------- 呈現 ---------- */
@@ -238,20 +263,38 @@ function vCmp(){
   });
   return h + '</tbody></table></div><div class="note">點選城市那一列可看該城市的卡片明細。資料來源：tenki.jp 2週間天気。</div>';
 }
+
+/* 明細：單一表格（時段表頭 + 天氣/降水 + 氣溫折線 + 濕度/風，時間點對齊時段邊界） */
+const edge = (j,n) => j === 0 ? ' l' : j === n-1 ? ' r' : '';
+function chart(tp){
+  const n = tp.length, v = tp.filter(x => x != null);
+  if(n < 2 || !v.length) return '<div class="mu" style="padding:8px">—</div>';
+  let mn = Math.min(...v), mx = Math.max(...v);
+  if(mx-mn < 4){ const m = (mx+mn)/2; mn = m-2; mx = m+2; }
+  const xp = j => j*100/(n-1), pts = tp.map((x,j) => x == null ? null : [xp(j), (1-(x-mn)/(mx-mn))*100]);
+  let h = '<div class="chart"><div class="plot"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><polyline points="'+pts.filter(Boolean).map(p => p[0]+','+p[1]).join(' ')+'"/></svg>';
+  pts.forEach((p,j) => { if(p) h += `<i class="dot" style="left:${p[0]}%;top:${p[1]}%"></i><span class="tv${edge(j,n)}" style="left:${p[0]}%;top:${p[1]}%">${tp[j]}℃</span>`; });
+  h += '</div><div class="axis">';
+  for(let j=0;j<n;j++) h += `<span class="ax${edge(j,n)}" style="left:${xp(j)}%">${String(j*24/(n-1)).padStart(2,'0')}時</span>`;
+  return h + '</div></div>';
+}
+function ptRow(arr, fn, ht){
+  const n = arr.length; if(!n) return '<div class="mu" style="padding:6px">—</div>';
+  return `<div class="pr" style="height:${ht}px">`+arr.map((x,j) => `<span class="pv${edge(j,n)}" style="left:${n>1?j*100/(n-1):50}%">${fn(x)}</span>`).join('')+'</div>';
+}
 function dHtml(o){
-  const d = o.det, sl = ['00–06','06–12','12–18','18–24'], pt = d.tt.length ? d.tt : ['00','06','12','18','24'];
-  const cl = (a,fn) => a.map((x,j) => '<td>'+fn(j)+'</td>').join('');
-  let h = `<div><div class="sunl">日の出 ${esc(d.sr)}　日の入 ${esc(d.ss)}</div>`;
-  h += '<table class="dt"><thead><tr><th>時段</th>'+sl.map(s => '<th>'+s+'</th>').join('')+'</tr></thead><tbody>';
-  h += '<tr><th>天気</th>'+cl(sl, j => { const w = d.wx[j]; return w && w[1] ? img(w[1],w[0],34)+'<div class="sm">'+esc(w[0])+'</div>' : '—'; })+'</tr>';
-  h += '<tr><th>降水確率</th>'+cl(sl, j => esc(d.pp[j] || '—'))+'</tr>';
-  h += '<tr><th>降水量</th>'+cl(sl, j => esc(d.pr[j] || '—'))+'</tr>';
-  h += '<tr><th>降雪量</th>'+cl(sl, j => esc(d.sn[j] || '—'))+'</tr></tbody></table>';
-  h += '<table class="dt"><thead><tr><th>時刻</th>'+pt.map(s => '<th>'+esc(s)+'時</th>').join('')+'</tr></thead><tbody>';
-  h += '<tr><th>気温</th>'+cl(pt, j => d.tp[j] == null ? '—' : d.tp[j]+'℃')+'</tr>';
-  h += '<tr><th>湿度</th>'+cl(pt, j => esc(d.hu[j] || '—'))+'</tr>';
-  h += '<tr><th>風</th>'+cl(pt, j => { const w = d.wd[j]; return w ? esc(w[0])+'<div class="sm">'+esc(w[1])+'</div>' : '—'; })+'</tr></tbody></table></div>';
-  return h;
+  const d = o.det, sl = ['00–06','06–12','12–18','18–24'];
+  const row = (lb,fn) => `<tr><th class="lb">${lb}</th>`+sl.map((s,j) => '<td>'+fn(j)+'</td>').join('')+'</tr>';
+  let h = `<div class="sunl">日の出 ${esc(d.sr)}　日の入 ${esc(d.ss)}</div><table class="dt"><colgroup><col style="width:54px"><col><col><col><col></colgroup>`;
+  h += '<thead><tr><th class="lb">時段</th>'+sl.map(s => '<th>'+s+'</th>').join('')+'</tr></thead><tbody>';
+  h += row('天気', j => { const w = d.wx[j]; return w && w[1] ? img(w[1],w[0],32)+'<div class="sm">'+esc(w[0])+'</div>' : '—'; });
+  h += row('降水確率', j => esc(d.pp[j] || '—'));
+  h += row('降水量', j => esc(d.pr[j] || '—'));
+  h += row('降雪量', j => esc(d.sn[j] || '—'));
+  h += `<tr><th class="lb">気温</th><td class="pt" colspan="4">${chart(d.tp)}</td></tr>`;
+  h += `<tr><th class="lb">湿度</th><td class="pt" colspan="4">${ptRow(d.hu, esc, 26)}</td></tr>`;
+  h += `<tr><th class="lb">風</th><td class="pt" colspan="4">${ptRow(d.wd, w => esc(w[0])+'<br>'+esc(w[1]), 38)}</td></tr>`;
+  return h + '</tbody></table>';
 }
 function vCity(){
   const c = cityOf(V.cur);
@@ -261,29 +304,58 @@ function vCity(){
   h += `<h2 class="h2">${esc(c.n)} <small>${status(r)}</small></h2>`;
   if(r.st !== 2) return h + (r.st === 3 ? `<div class="err">${esc(r.err)} <button class="btn" data-act="retry" data-p="${c.p}">重試</button></div>` : '<div class="mu">載入中…</div>');
   let prev = '';
-  h += '<div class="scroll"><table class="t ct"><thead><tr><th></th><th>日付</th><th>天気</th><th>気温(℃)</th><th>降水確率(％)</th><th>降水量(mm)</th></tr></thead><tbody>';
+  h += '<div class="scroll v"><table class="t ct"><colgroup><col style="width:17%"><col style="width:26%"><col style="width:21%"><col style="width:18%"><col style="width:18%"></colgroup><thead><tr><th class="dc">日付</th><th>天気</th><th>気温<br>(℃)</th><th>降水確率<br>(％)</th><th>降水量<br>(mm)</th></tr></thead><tbody>';
   r.days.forEach((o,i) => {
-    if(o.xk !== prev && i > 0) h += `<tr class="subh"><td></td><td>日付</td><td>天気</td><td>気温(℃)</td><td>降水確率(％)</td><td>${o.xk==='conf'?'信頼度':'降水量(mm)'}</td></tr>`;
+    if(o.xk !== prev && i > 0) h += `<tr class="subh"><th class="dc">日付</th><td>天気</td><td>気温(℃)</td><td>降水確率(％)</td><td>${o.xk==='conf'?'信頼度':'降水量(mm)'}</td></tr>`;
     prev = o.xk;
     const open = !!V.op[c.p+'|'+i], has = !!o.det;
-    h += `<tr class="${has?'hs':''}"${has?` data-act="tg" data-p="${c.p}" data-k="${i}"`:''}><td class="pl">${has?(open?'－':'＋'):''}</td><td class="${wcls(o)}"><b>${esc(o.ml)}</b> (${esc(o.wd)})</td><td>${img(o.ic,o.wx,34)}<div class="sm">${esc(o.wx)}</div></td><td><span class="hi">${esc(o.hi)}</span> / <span class="lo">${esc(o.lo)}</span></td><td style="background:${rain(o.pop)}">${esc(o.pop)}${PC}</td><td>${esc(o.x)}${o.xk==='precip'&&o.x!==''?' mm':''}</td></tr>`;
-    if(open && has) h += `<tr class="dd"><td colspan="6">${dHtml(o)}</td></tr>`;
+    h += `<tr class="${has?'hs':''}${has&&open?' open':''}"${has?` data-act="tg" data-p="${c.p}" data-k="${i}"`:''}><th class="dc ${wcls(o)}"><b>${esc(o.ml)}</b><div class="sm">(${esc(o.wd)})</div></th><td>${img(o.ic,o.wx,30)}<div class="sm">${esc(o.wx)}</div></td><td><span class="hi">${esc(o.hi)}</span>/<span class="lo">${esc(o.lo)}</span></td><td style="background:${rain(o.pop)}">${esc(o.pop)}${PC}</td><td>${esc(o.x)}${o.xk==='precip'&&o.x!==''?'mm':''}</td></tr>`;
+    if(open && has) h += `<tr class="dd"><td colspan="5">${dHtml(o)}</td></tr>`;
   });
-  return h + '</tbody></table></div><div class="note">點「＋」展開當日 3 小時明細（日出日入、天氣、降水、氣溫、濕度、風）。</div>';
+  return h + '</tbody></table></div><div class="note">點日期那一列，展開或收合當日明細。</div>';
 }
 function bar(){
   return '<h1>日本多城市 2 週天氣比較</h1>' +
     (V.view === 'cmp' ? '<select data-act="mode" title="顯示方式">'+[['all','綜合'],['pop','降水機率'],['hi','最高溫'],['lo','最低溫']].map(o => `<option value="${o[0]}"${S.mode===o[0]?' selected':''}>${o[1]}</option>`).join('')+'</select>' : '') +
     '<button class="btn pri" data-act="add">＋ 加入城市</button><button class="btn" data-act="menu">城市選單</button><button class="btn" data-act="refresh">⟳ 更新</button>';
 }
+/* 重繪：記住每個畫面的捲動位置；手指在捲動時不重繪，避免畫面跳動 */
 function render(){
-  const m = $('#main'), sc = m.querySelector('.scroll'), st = sc ? sc.scrollTop : 0, sl = sc ? sc.scrollLeft : 0;
+  const m = $('#main'), sc = m.querySelector('.scroll');
+  if(sc && V.k) V.pos[V.k] = [sc.scrollTop, sc.scrollLeft];
+  V.k = V.view + '|' + (V.view === 'city' ? V.cur : '');
   $('#bar').innerHTML = bar();
-  let pre = '';
-  if(!API_URL) pre = '<div class="msg">尚未設定後端 API：請在程式碼最上方的 <b>API_URL</b> 填入你的 API 位址，再重新整理頁面。</div>';
+  const pre = API_URL ? '' : '<div class="msg">尚未設定後端 API：請在程式碼最上方的 <b>API_URL</b> 填入你的 API 位址，再重新整理頁面。</div>';
   m.innerHTML = pre + (V.view === 'city' ? vCity() : vCmp());
-  const sc2 = m.querySelector('.scroll'); if(sc2){ sc2.scrollTop = st; sc2.scrollLeft = sl; }
+  const sc2 = m.querySelector('.scroll'), p = V.pos[V.k] || [0,0];
+  if(sc2){ sc2.scrollTop = p[0]; sc2.scrollLeft = p[1]; }
 }
+const G = {touch:0, moving:0, pend:0, t:null, ax:null, x:0, y:0, lx:0, ly:0, sc:null, at:null};
+function softRender(){ if(G.touch || G.moving){ G.pend = 1; return; } render(); }
+(function(){
+  const m = $('#main');
+  const idle = () => { clearTimeout(G.t); G.t = setTimeout(() => { G.moving = 0; if(!G.touch && G.pend){ G.pend = 0; render(); } }, 200); };
+  m.addEventListener('touchstart', e => {
+    G.touch = 1; G.ax = null; G.sc = e.target.closest ? e.target.closest('.scroll') : null;
+    if(G.sc){ const t = e.touches[0]; G.x = t.clientX; G.y = t.clientY; G.lx = G.sc.scrollLeft; G.ly = G.sc.scrollTop; }
+  }, {passive:true, capture:true});
+  m.addEventListener('touchmove', e => {
+    if(!G.sc || G.ax) return;
+    const t = e.touches[0], dx = Math.abs(t.clientX-G.x), dy = Math.abs(t.clientY-G.y);
+    if(dx+dy > 6) G.ax = dx > dy ? 'x' : 'y';
+  }, {passive:true, capture:true});
+  const end = () => { G.touch = 0; G.ax = null; idle(); };
+  m.addEventListener('touchend', end, {passive:true, capture:true});
+  m.addEventListener('touchcancel', end, {passive:true, capture:true});
+  /* 軸向鎖定：手指按著時只允許單一方向捲動，斜向的飄移會被拉回 */
+  m.addEventListener('scroll', e => {
+    const sc = e.target; G.moving = 1; idle();
+    if(sc !== G.sc || !G.touch) return;
+    if(!G.ax){ G.lx = sc.scrollLeft; G.ly = sc.scrollTop; }
+    else if(G.ax === 'x'){ if(sc.scrollTop !== G.ly) sc.scrollTop = G.ly; }
+    else if(sc.scrollLeft !== G.lx) sc.scrollLeft = G.lx;
+  }, true);
+})();
 
 /* ---------- 城市選單 / 加入城市 ---------- */
 function myList(){
@@ -372,14 +444,14 @@ document.addEventListener('click', e => {
   else if(a === 'add'){ V.modal = 1; V.tab = 'add'; V.msg = ''; modal(); }
   else if(a === 'mclose'){ V.modal = 0; modal(); render(); }
   else if(a === 'tab'){ V.tab = v; V.msg = ''; modal(); }
-  else if(a === 'open'){ V.view = 'city'; V.cur = p; V.ea = 0; ensure(p); render(); const sc = $('#main .scroll'); if(sc){ sc.scrollTop = 0; sc.scrollLeft = 0; } }
+  else if(a === 'open'){ V.view = 'city'; V.cur = p; V.ea = 0; V.pos['city|'+p] = [0,0]; ensure(p); render(); }
   else if(a === 'back'){ V.view = 'cmp'; render(); }
   else if(a === 'retry'){ ensure(p, true); render(); }
   else if(a === 'tg'){ const k = p+'|'+t.dataset.k; V.op[k] = !V.op[k]; render(); }
   else if(a === 'expall'){ const r = R[V.cur]; if(r && r.days){ V.ea = !V.ea; r.days.forEach((o,j) => { if(o.det) V.op[V.cur+'|'+j] = V.ea; }); render(); } }
   else if(a === 'prev' || a === 'next'){
     const n = S.cities.length; let ix = S.cities.findIndex(x => x.p === V.cur); if(ix < 0) ix = 0;
-    ix = (ix + (a === 'next' ? 1 : n-1)) % n; V.cur = S.cities[ix].p; V.ea = 0; ensure(V.cur); render();
+    ix = (ix + (a === 'next' ? 1 : n-1)) % n; V.cur = S.cities[ix].p; V.ea = 0; V.pos['city|'+V.cur] = [0,0]; ensure(V.cur); render();
   }
   else if(a === 'chk'){ if(c){ c.on = t.checked ? 1 : 0; save(); if(c.on) ensure(c.p); render(); } }
   else if(a === 'up'){ move(i,-1); modal(); render(); }
@@ -396,7 +468,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target, a = t.dataset ? t.dataset.act : '';
   if(a === 'mode'){ S.mode = t.value; save(); render(); }
-  else if(a === 'jump'){ V.cur = t.value; V.ea = 0; ensure(V.cur); render(); }
+  else if(a === 'jump'){ V.cur = t.value; V.ea = 0; V.pos['city|'+V.cur] = [0,0]; ensure(V.cur); render(); }
 });
 document.addEventListener('input', e => {
   const t = e.target, r = t.dataset ? t.dataset.r : '';
