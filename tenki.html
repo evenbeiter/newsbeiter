@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>日本多城市 2 週天氣比較</title>
+<title>tenki.jp</title>
 <style>
 :root{--bg:rgb(246,246,248);--fg:rgb(29,29,33);--mu:rgb(112,112,122);--bd:rgb(224,224,230);--cd:rgb(255,255,255);--hd:rgb(238,238,243);--ac:rgb(37,99,235);--hi:rgb(214,40,40);--lo:rgb(37,99,235);color-scheme:light dark}
 @media (prefers-color-scheme:dark){:root{--bg:rgb(20,20,23);--fg:rgb(232,232,236);--mu:rgb(150,150,162);--bd:rgb(50,50,58);--cd:rgb(30,30,35);--hd:rgb(40,40,47);--ac:rgb(96,150,255);--hi:rgb(255,110,110);--lo:rgb(110,170,255)}}
@@ -92,6 +92,17 @@ table{border-collapse:separate;border-spacing:0}
 .chip{display:inline-block;margin:4px 4px 0 0;padding:4px 12px;border:1px solid var(--bd);border-radius:999px;cursor:pointer}
 .chip.on{background:var(--ac);border-color:var(--ac);color:#fff}
 .wide{width:100%;margin:8px 0}
+.fl .h2{margin:0 2px}
+.seg{display:inline-flex;border:1px solid var(--bd);border-radius:8px;overflow:hidden;flex:none}
+.seg button{font:inherit;color:var(--fg);background:var(--cd);border:0;padding:6px 12px;cursor:pointer}
+.seg button+button{border-left:1px solid var(--bd)}
+.seg button.on{background:var(--ac);color:#fff}
+/* 逐時預報（1小時／3小時） */
+.ht>thead>tr>th{font-size:11px}
+.ht>tbody>tr>td,.ht>tbody>tr>th{font-size:12px;padding:5px 2px}
+.ht img{display:block;margin:0 auto 1px}
+.t>tbody>tr.dayh>th{background:var(--hd);text-align:left;padding:6px 8px;font-weight:700;font-size:13px;position:static}
+.t>tbody>tr.sunr>td{background:var(--bg);color:var(--mu);font-size:11px;text-align:left;padding:3px 8px}
 </style>
 </head>
 <body>
@@ -119,7 +130,10 @@ const PRE = [
   ['長崎','9/45/8410/42201',0],['那霸','10/50/9110/47201',0]
 ];
 const $ = s => document.querySelector(s);
-const R = {}, V = {view:'cmp',cur:'',tab:'my',modal:0,op:{},ea:0,msg:'',url:'',pos:{},k:''};
+const R = {}, V = {view:'cmp',cur:'',cm:'10',tab:'my',modal:0,op:{},ea:0,msg:'',url:'',pos:{},k:''};
+/* R 的鍵：'路徑'＝14天；'路徑#3h'＝3小時；'路徑#1h'＝1小時 */
+const ckey = p => V.cm === '10' ? p : p+'#'+V.cm;
+const resetPos = p => ['10','3h','1h'].forEach(m => { V.pos['city|'+p+'|'+m] = [0,0]; });
 const PK = {regions:null,ld:0,rg:'',pf:'',cities:{},q:''};
 const Q = []; let RUN = 0;
 
@@ -187,6 +201,43 @@ function parse(d){
   });
   return out;
 }
+/* 逐時預報：table#forecast-point-1h-today / -tomorrow / -dayaftertomorrow（3 小時版把 1h 換成 3h） */
+function parseH(d, kind){
+  const out = [];
+  d.querySelectorAll('table[id^="forecast-point-'+kind+'-"]').forEach(tb => {
+    const day = {lbl:'', wd:'', rows:[]};
+    tb.querySelectorAll('tr').forEach(tr => {
+      const c = tr.classList;
+      if(c.contains('day-box')){
+        const t = tx(tr.querySelector('th')), pre = (t.match(/^(今日|明日|明後日)/) || [''])[0];
+        const m = t.match(/(\d+)年(\d+)月(\d+)日[(（](.)[)）]/);
+        day.lbl = m ? (pre ? pre+' ' : '')+m[2]+'/'+m[3]+' ('+m[4]+')' : t; day.wd = m ? m[4] : '';
+      }else if(c.contains('entry')){
+        const h = tx(tr.querySelector('td.hour')); if(!h) return;
+        const im = tr.querySelector('td.weather img'), wp = tr.querySelector('td.wind-wrap > p'), wi = tr.querySelector('td.wind-wrap img');
+        day.rows.push({h, wx:tx(tr.querySelector('.weather-telop')) || (im ? im.getAttribute('alt') : ''), ic:im ? im.getAttribute('src') : '',
+          t:tx(tr.querySelector('td.temperature')), p:tx(tr.querySelector('td.prob-precip')), r:tx(tr.querySelector('td.precip')),
+          s:tx(tr.querySelector('td.snow_fall')), u:tx(tr.querySelector('td.humidity')),
+          wd:wp ? tx(wp) : (wi ? wi.getAttribute('alt') : ''), ws:tx(tr.querySelector('.wind-box-speed'))});
+      }else if(c.contains('sun-box')){
+        day.rows.push({sun:tx(tr.querySelector('span')).replace('｜',' ')});
+      }
+    });
+    if(day.rows.some(x => !x.sun)) out.push(day);
+  });
+  return out;
+}
+function vHourly(r){
+  let h = '<div class="scroll v"><table class="t ct ht"><colgroup>'+[10,15,11,13,13,12,10,16].map(w => '<col style="width:'+w+'%">').join('')+'</colgroup><thead><tr><th class="dc">時刻</th><th>天気</th><th>気温<br>(℃)</th><th>降水<br>確率(%)</th><th>降水量<br>(mm/h)</th><th>降雪量<br>(cm/h)</th><th>湿度<br>(%)</th><th>風<br>(m/s)</th></tr></thead><tbody>';
+  r.days.forEach(d => {
+    h += `<tr class="dayh"><th colspan="8" class="${d.wd==='日'?'sun':d.wd==='土'?'sat':''}">${esc(d.lbl)}</th></tr>`;
+    d.rows.forEach(x => {
+      if(x.sun){ h += `<tr class="sunr"><td colspan="8">${esc(x.sun)}</td></tr>`; return; }
+      h += `<tr><th class="dc">${esc(x.h)}時</th><td>${img(x.ic,x.wx,28)}<div class="sm">${esc(x.wx)}</div></td><td style="background:${heat(parseFloat(x.t))}"><b>${esc(x.t)}</b></td><td style="background:${rain(x.p)}">${esc(x.p)}${PC}</td><td>${esc(x.r)}</td><td>${esc(x.s)}</td><td>${esc(x.u)}${PC}</td><td>${esc(x.wd)}<br>${esc(x.ws)}</td></tr>`;
+    });
+  });
+  return h + '</tbody></table></div><div class="note">資料來源：tenki.jp '+(V.cm === '1h' ? '1時間' : '3時間')+'天気（今日・明日・明後日）。</div>';
+}
 function fixDates(days){
   if(!days.length) return;
   const t = new Date(); t.setHours(0,0,0,0);
@@ -212,10 +263,12 @@ function ensure(p, force){
 }
 function pump(){ while(RUN < 4 && Q.length){ RUN++; job(Q.shift()); } }
 async function job(p){
+  const kd = p.split('#')[1] || '', bp = p.split('#')[0];
   try{
-    const d = doc(await fetchPage('/lite/forecast/'+p+'/10days.html')), days = parse(d);
-    if(!days.length) throw new Error('找不到預報表格（網址或 API 回傳內容可能有誤）');
-    fixDates(days);
+    const d = doc(await fetchPage('/lite/forecast/'+bp+'/'+(kd === '3h' ? '3hours' : kd === '1h' ? '1hour' : '10days')+'.html'));
+    const days = kd ? parseH(d, kd) : parse(d);
+    if(!days.length) throw new Error(kd ? '找不到逐時預報表格（API 回傳內容可能有誤）' : '找不到預報表格（網址或 API 回傳內容可能有誤）');
+    if(!kd) fixDates(days);
     const m = (d.body.textContent || '').match(/(\d+日\d+:\d+)発表/), pub = m ? m[1] : '';
     R[p] = {st:2, days, pub};
     try{ localStorage.setItem(CK+p, JSON.stringify({t:Date.now(), day:new Date().toDateString(), days, pub})); }catch(e){}
@@ -242,7 +295,7 @@ function cell(d, mode){
   if(mode === 'lo')  return `<td class="c" style="background:${heat(parseFloat(d.lo))}"><b>${esc(d.lo)}°</b></td>`;
   return `<td class="c" style="background:${rain(d.pop)}" title="${esc(d.wx)}">${img(d.ic,d.wx,30)}<div><span class="hi">${esc(d.hi)}</span>/<span class="lo">${esc(d.lo)}</span></div><div class="pp">${esc(d.pop)}${PC}</div></td>`;
 }
-const status = r => r.st === 2 ? '發表 '+esc(r.pub)+(r.cached?'（快取）':'') : r.st === 3 ? '載入失敗' : '載入中…';
+const status = r => r.st === 2 ? esc(r.pub)+(r.cached?'（快取）':'') : r.st === 3 ? '載入失敗' : '載入中…';
 
 function vCmp(){
   const cs = sel();
@@ -299,10 +352,12 @@ function dHtml(o){
 function vCity(){
   const c = cityOf(V.cur);
   if(!c){ V.view = 'cmp'; return vCmp(); }
-  const r = R[c.p] || {st:0};
-  let h = `<div class="fl"><button class="btn" data-act="back">← 多城市比較</button><button class="btn" data-act="prev">‹</button><select data-act="jump">${S.cities.map(x => `<option value="${x.p}"${x.p===c.p?' selected':''}>${esc(x.n)}</option>`).join('')}</select><button class="btn" data-act="next">›</button><button class="btn" data-act="expall">展開／收合全部</button><a class="btn" href="${SITE}/forecast/${c.p}/10days.html" target="_blank" rel="noopener">tenki 原頁 ↗</a></div>`;
-  h += `<h2 class="h2">${esc(c.n)} <small>${status(r)}</small></h2>`;
-  if(r.st !== 2) return h + (r.st === 3 ? `<div class="err">${esc(r.err)} <button class="btn" data-act="retry" data-p="${c.p}">重試</button></div>` : '<div class="mu">載入中…</div>');
+  const key = ckey(c.p); ensure(key);
+  const r = R[key] || {st:0}, pg = {'10':'10days','3h':'3hours','1h':'1hour'}[V.cm];
+  let h = `<div class="fl"><button class="btn" data-act="back">← 多城市比較</button><button class="btn" data-act="prev">‹</button><select data-act="jump">${S.cities.map(x => `<option value="${x.p}"${x.p===c.p?' selected':''}>${esc(x.n)}</option>`).join('')}</select><button class="btn" data-act="next">›</button>${V.cm === '10' ? '<button class="btn" data-act="expall">展開／收合全部</button>' : ''}<a class="btn" href="${SITE}/forecast/${c.p}/${pg}.html" target="_blank" rel="noopener">tenki 原頁 ↗</a></div>`;
+  h += `<div class="fl"><h2 class="h2">${esc(c.n)} <small>${status(r)}</small></h2><span class="grow"></span><div class="seg">${[['1h','1小時'],['3h','3小時'],['10','14天']].map(o => `<button data-act="cm" data-v="${o[0]}"${V.cm===o[0]?' class="on"':''}>${o[1]}</button>`).join('')}</div></div>`;
+  if(r.st !== 2) return h + (r.st === 3 ? `<div class="err">${esc(r.err)} <button class="btn" data-act="retry" data-p="${key}">重試</button></div>` : '<div class="mu">載入中…</div>');
+  if(V.cm !== '10') return h + vHourly(r);
   let prev = '';
   h += '<div class="scroll v"><table class="t ct"><colgroup><col style="width:17%"><col style="width:26%"><col style="width:21%"><col style="width:18%"><col style="width:18%"></colgroup><thead><tr><th class="dc">日付</th><th>天気</th><th>気温<br>(℃)</th><th>降水確率<br>(％)</th><th>降水量<br>(mm)</th></tr></thead><tbody>';
   r.days.forEach((o,i) => {
@@ -315,7 +370,7 @@ function vCity(){
   return h + '</tbody></table></div><div class="note">點日期那一列，展開或收合當日明細。</div>';
 }
 function bar(){
-  return '<h1>日本多城市 2 週天氣比較</h1>' +
+  return '<h1>tenki.jp</h1>' +
     (V.view === 'cmp' ? '<select data-act="mode" title="顯示方式">'+[['all','綜合'],['pop','降水機率'],['hi','最高溫'],['lo','最低溫']].map(o => `<option value="${o[0]}"${S.mode===o[0]?' selected':''}>${o[1]}</option>`).join('')+'</select>' : '') +
     '<button class="btn pri" data-act="add">＋ 加入城市</button><button class="btn" data-act="menu">城市選單</button><button class="btn" data-act="refresh">⟳ 更新</button>';
 }
@@ -323,7 +378,7 @@ function bar(){
 function render(){
   const m = $('#main'), sc = m.querySelector('.scroll');
   if(sc && V.k) V.pos[V.k] = [sc.scrollTop, sc.scrollLeft];
-  V.k = V.view + '|' + (V.view === 'city' ? V.cur : '');
+  V.k = V.view + '|' + (V.view === 'city' ? V.cur+'|'+V.cm : '');
   $('#bar').innerHTML = bar();
   const pre = API_URL ? '' : '<div class="msg">尚未設定後端 API：請在程式碼最上方的 <b>API_URL</b> 填入你的 API 位址，再重新整理頁面。</div>';
   m.innerHTML = pre + (V.view === 'city' ? vCity() : vCmp());
@@ -439,19 +494,20 @@ document.addEventListener('click', e => {
   const t = e.target.closest ? e.target.closest('[data-act]') : null;
   if(!t){ if(e.target.id === 'mod'){ V.modal = 0; modal(); } return; }
   const a = t.dataset.act, p = t.dataset.p, i = +t.dataset.i, v = t.dataset.v, c = p ? cityOf(p) : null;
-  if(a === 'refresh'){ sel().forEach(x => ensure(x.p, true)); if(V.view === 'city' && V.cur) ensure(V.cur, true); render(); }
+  if(a === 'refresh'){ sel().forEach(x => ensure(x.p, true)); if(V.view === 'city' && V.cur) ensure(ckey(V.cur), true); render(); }
   else if(a === 'menu'){ V.modal = 1; V.tab = 'my'; modal(); }
   else if(a === 'add'){ V.modal = 1; V.tab = 'add'; V.msg = ''; modal(); }
   else if(a === 'mclose'){ V.modal = 0; modal(); render(); }
   else if(a === 'tab'){ V.tab = v; V.msg = ''; modal(); }
-  else if(a === 'open'){ V.view = 'city'; V.cur = p; V.ea = 0; V.pos['city|'+p] = [0,0]; ensure(p); render(); }
+  else if(a === 'open'){ V.view = 'city'; V.cur = p; V.ea = 0; resetPos(p); ensure(ckey(p)); render(); }
   else if(a === 'back'){ V.view = 'cmp'; render(); }
+  else if(a === 'cm'){ V.cm = v; ensure(ckey(V.cur)); render(); }
   else if(a === 'retry'){ ensure(p, true); render(); }
   else if(a === 'tg'){ const k = p+'|'+t.dataset.k; V.op[k] = !V.op[k]; render(); }
   else if(a === 'expall'){ const r = R[V.cur]; if(r && r.days){ V.ea = !V.ea; r.days.forEach((o,j) => { if(o.det) V.op[V.cur+'|'+j] = V.ea; }); render(); } }
   else if(a === 'prev' || a === 'next'){
     const n = S.cities.length; let ix = S.cities.findIndex(x => x.p === V.cur); if(ix < 0) ix = 0;
-    ix = (ix + (a === 'next' ? 1 : n-1)) % n; V.cur = S.cities[ix].p; V.ea = 0; V.pos['city|'+V.cur] = [0,0]; ensure(V.cur); render();
+    ix = (ix + (a === 'next' ? 1 : n-1)) % n; V.cur = S.cities[ix].p; V.ea = 0; resetPos(V.cur); ensure(ckey(V.cur)); render();
   }
   else if(a === 'chk'){ if(c){ c.on = t.checked ? 1 : 0; save(); if(c.on) ensure(c.p); render(); } }
   else if(a === 'up'){ move(i,-1); modal(); render(); }
@@ -468,7 +524,7 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => {
   const t = e.target, a = t.dataset ? t.dataset.act : '';
   if(a === 'mode'){ S.mode = t.value; save(); render(); }
-  else if(a === 'jump'){ V.cur = t.value; V.ea = 0; V.pos['city|'+V.cur] = [0,0]; ensure(V.cur); render(); }
+  else if(a === 'jump'){ V.cur = t.value; V.ea = 0; resetPos(V.cur); ensure(ckey(V.cur)); render(); }
 });
 document.addEventListener('input', e => {
   const t = e.target, r = t.dataset ? t.dataset.r : '';
