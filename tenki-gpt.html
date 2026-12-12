@@ -3,91 +3,86 @@
 <html lang="zh-Hant">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>日本天氣比較</title>
 <style>
 :root{
-  --bg:#f5f7fa;
+  --bg:#f4f6f9;
   --card:#fff;
-  --text:#243247;
-  --muted:#718096;
-  --line:#e5eaf0;
+  --text:#263445;
+  --muted:#788596;
+  --line:#e4e9ef;
   --primary:#2868b2;
   --blue:#eaf3ff;
-  --shadow:0 2px 9px rgba(30,50,80,.07);
+  --shadow:0 2px 8px rgba(30,50,80,.06);
 }
 *{box-sizing:border-box}
 body{
   margin:0;
-  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;
-  background:var(--bg);
   color:var(--text);
+  background:var(--bg);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Noto Sans TC",sans-serif;
 }
-button,select,input{font:inherit}
-button{cursor:pointer}
-header{
-  position:sticky;
-  top:0;
-  z-index:30;
-  background:#fff;
-  border-bottom:1px solid var(--line);
-  padding:13px 18px;
-  display:flex;
-  align-items:center;
-  justify-content:space-between;
-  gap:12px;
-}
-header h1{font-size:18px;margin:0}
-.header-actions{display:flex;gap:8px;align-items:center}
-main{max-width:1500px;margin:auto;padding:16px}
-.toolbar{
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:8px;
-  margin-bottom:14px;
-}
-button,.btn{
+button,input,select{font:inherit}
+button{
+  cursor:pointer;
   border:1px solid var(--line);
   background:#fff;
   color:var(--text);
   border-radius:8px;
   padding:8px 12px;
 }
-button.primary{background:var(--primary);color:white;border-color:var(--primary)}
-button:disabled{opacity:.45;cursor:not-allowed}
-select,input{
+button.primary{background:var(--primary);color:#fff;border-color:var(--primary)}
+button.active{background:var(--primary);color:#fff;border-color:var(--primary)}
+header{
+  position:sticky;
+  top:0;
+  z-index:30;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  gap:12px;
+  padding:12px 16px;
+  background:#fff;
+  border-bottom:1px solid var(--line);
+}
+header h1{font-size:18px;margin:0}
+.header-actions{display:flex;gap:8px}
+main{max-width:1600px;margin:auto;padding:14px}
+.toolbar{
+  display:flex;
+  flex-wrap:wrap;
+  align-items:center;
+  gap:8px;
+  margin-bottom:12px;
+}
+.toolbar select,.modal input{
+  padding:8px 10px;
   border:1px solid var(--line);
   border-radius:8px;
   background:#fff;
-  padding:8px 10px;
-  color:var(--text);
 }
-.status{
-  font-size:12px;
-  color:var(--muted);
-  margin-left:auto;
-}
+.status{font-size:12px;color:var(--muted);margin-left:auto}
 .panel{
-  background:var(--card);
+  background:#fff;
   border:1px solid var(--line);
   border-radius:12px;
   box-shadow:var(--shadow);
-  margin-bottom:15px;
   overflow:hidden;
+  margin-bottom:14px;
 }
 .panel-title{
-  padding:13px 15px;
-  border-bottom:1px solid var(--line);
-  font-weight:700;
   display:flex;
-  align-items:center;
   justify-content:space-between;
-  gap:10px;
+  align-items:center;
+  gap:8px;
+  padding:12px 14px;
+  font-weight:700;
+  border-bottom:1px solid var(--line);
 }
 .table-wrap{
   overflow:auto;
-  max-height:75vh;
+  max-height:76vh;
   position:relative;
 }
 table{
@@ -109,8 +104,7 @@ thead th{
   position:sticky;
   top:0;
   z-index:5;
-  background:#f2f6fb;
-  font-weight:700;
+  background:#f0f4f8;
 }
 th:first-child,td:first-child{
   position:sticky;
@@ -119,42 +113,53 @@ th:first-child,td:first-child{
   min-width:112px;
   text-align:left;
   background:#f8fafc;
-  font-weight:700;
 }
-thead th:first-child{z-index:8;background:#eaf0f7}
-.city-name{color:var(--primary);cursor:pointer}
-.city-name:hover{text-decoration:underline}
+thead th:first-child{z-index:8;background:#e8eef5}
+.city-row{cursor:pointer}
+.city-row:hover td{background:#f3f8ff}
+.city-row:hover td:first-child{background:#edf4fc}
+.city-row.selected td{background:#edf5ff}
+.city-row.selected td:first-child{background:#e3efff}
+.city-name{font-weight:700;color:var(--primary)}
+.city-arrow{color:var(--muted);margin-left:5px}
 .weather-icons{
   display:flex;
   justify-content:center;
   align-items:center;
   gap:3px;
 }
-.weather-icons img{width:30px;height:30px;object-fit:contain}
-.weather-text{font-size:11px;color:var(--muted);white-space:normal;max-width:90px}
+.weather-icons img{width:29px;height:29px;object-fit:contain}
+.weather-text{
+  font-size:11px;
+  color:var(--muted);
+  white-space:normal;
+  max-width:100px;
+  margin:auto;
+}
 .temp{font-weight:700}
-.temp-high{color:#d45b45}
-.temp-low{color:#3979bb}
-.precip{color:#3979bb}
-.muted{color:var(--muted)}
-.hidden{display:none!important}
-#detailView{display:none}
-.back-row{margin-bottom:12px}
-.detail-heading{
+.temp-high{color:#d35d49}
+.temp-low{color:#3979b8}
+.precip{color:#3979b8}
+.expanded-row td{
+  padding:0;
+  background:#f6f9fc;
+}
+.expanded-row td:first-child{
+  position:static;
+  background:#f6f9fc;
+}
+.detail-panel{padding:14px}
+.detail-top{
   display:flex;
-  align-items:center;
   justify-content:space-between;
-  flex-wrap:wrap;
+  align-items:center;
   gap:10px;
-  margin-bottom:14px;
+  flex-wrap:wrap;
+  margin-bottom:12px;
 }
-.detail-heading h2{margin:0;font-size:21px}
-.mode-tabs{display:flex;gap:7px;flex-wrap:wrap}
-.mode-tabs button.active{
-  color:#fff;
-  background:var(--primary);
-  border-color:var(--primary);
-}
+.detail-top h3{margin:0;font-size:17px}
+.mode-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.mode-tabs button{font-size:12px;padding:7px 10px}
 .day-grid{
   display:grid;
   grid-template-columns:repeat(auto-fill,minmax(190px,1fr));
@@ -163,166 +168,162 @@ thead th:first-child{z-index:8;background:#eaf0f7}
 .day-card{
   background:#fff;
   border:1px solid var(--line);
-  border-radius:11px;
+  border-radius:10px;
   overflow:hidden;
-  box-shadow:var(--shadow);
-  cursor:pointer;
 }
-.day-card:hover{border-color:#9bbce0}
-.day-card-head{padding:11px 12px}
+.day-card-head{padding:11px}
 .day-date{font-weight:700;margin-bottom:7px}
-.day-summary{
+.day-weather{
   display:flex;
   align-items:center;
-  gap:8px;
+  gap:7px;
+  min-height:40px;
 }
-.day-summary img{width:42px;height:42px;object-fit:contain}
-.day-summary-text{font-size:12px;color:var(--muted)}
-.day-temps{display:flex;gap:12px;margin-top:7px;font-weight:700}
-.day-card-content{
-  display:none;
-  padding:10px 12px;
+.day-weather img{width:34px;height:34px;object-fit:contain}
+.day-weather-text{font-size:12px;color:var(--muted);white-space:normal}
+.day-temps{display:flex;gap:12px;margin-top:8px;font-weight:700}
+.day-card-body{
   border-top:1px solid var(--line);
+  padding:10px 11px;
   background:#fbfcfe;
   font-size:12px;
 }
-.day-card.expanded .day-card-content{display:block}
 .detail-line{
   display:flex;
   justify-content:space-between;
-  gap:10px;
-  padding:4px 0;
+  gap:8px;
+  padding:5px 0;
   border-bottom:1px dashed #e8edf3;
 }
-.hour-section{margin-bottom:18px}
-.hour-section h3{font-size:15px;margin:0;padding:12px 14px;background:#f2f6fb;border-bottom:1px solid var(--line)}
-.hour-table-wrap{overflow:auto;max-width:100%}
-.hour-table{
-  min-width:900px;
-  width:100%;
+.detail-line:last-child{border:0}
+.chart-grid{
+  display:grid;
+  grid-template-columns:repeat(auto-fit,minmax(280px,1fr));
+  gap:12px;
+  margin:12px 0;
 }
+.chart-card{
+  background:#fff;
+  border:1px solid var(--line);
+  border-radius:10px;
+  padding:12px;
+  min-width:0;
+}
+.chart-title{font-size:13px;font-weight:700;margin-bottom:8px}
+.chart-wrap{width:100%;height:180px;position:relative}
+.chart-wrap canvas{width:100%;height:100%;display:block}
+.hour-section{margin-bottom:14px}
+.hour-section h4{
+  margin:0;
+  padding:11px 13px;
+  background:#f0f4f8;
+  font-size:14px;
+  border-bottom:1px solid var(--line);
+}
+.hour-table-wrap{overflow:auto}
+.hour-table{min-width:850px;width:100%}
 .hour-table th:first-child,.hour-table td:first-child{
-  min-width:100px;
   position:sticky;
   left:0;
   z-index:3;
+  min-width:100px;
 }
 .hour-table thead th{top:0;z-index:4}
 .hour-table thead th:first-child{z-index:7}
 .hour-table img{width:30px;height:30px;object-fit:contain}
-.hour-cell-weather{min-width:65px}
-.hour-cell-weather .weather-text{max-width:75px;margin:auto}
-.empty{
-  padding:30px 15px;
+.hour-weather{min-width:66px}
+.hour-weather .weather-text{max-width:70px}
+.loading,.empty,.error{
+  padding:24px;
   text-align:center;
   color:var(--muted);
 }
-.error{color:#c43e3e;padding:12px;font-size:13px}
-.loading{padding:20px;text-align:center;color:var(--muted)}
-.city-list{
-  display:flex;
-  flex-wrap:wrap;
-  gap:8px;
-  padding:14px;
-}
+.error{color:#bd4545}
+.city-list{display:flex;flex-wrap:wrap;gap:7px;padding:12px}
 .city-chip{
-  background:#f4f7fb;
-  border:1px solid var(--line);
-  border-radius:20px;
   padding:6px 10px;
+  border-radius:20px;
+  background:#f3f6fa;
+  border:1px solid var(--line);
   font-size:12px;
 }
 .city-chip button{
-  padding:0 0 0 7px;
   border:0;
-  background:transparent;
+  background:none;
   color:#b44;
+  padding:0 0 0 7px;
 }
 .modal-backdrop{
+  display:none;
   position:fixed;
   inset:0;
-  background:rgba(0,0,0,.35);
   z-index:100;
-  display:none;
+  background:rgba(0,0,0,.35);
   align-items:center;
   justify-content:center;
-  padding:16px;
+  padding:15px;
 }
 .modal{
-  background:#fff;
-  border-radius:12px;
   width:min(520px,100%);
   max-height:85vh;
   overflow:auto;
+  background:#fff;
+  border-radius:12px;
   padding:18px;
 }
-.modal h3{margin:0 0 14px}
-.modal label{display:block;font-size:13px;margin:10px 0 5px}
+.modal h3{margin:0 0 12px}
+.modal label{display:block;font-size:13px;margin:12px 0 5px}
 .modal input{width:100%}
 .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:16px}
+.muted{color:var(--muted)}
 @media(max-width:650px){
-  main{padding:10px}
-  header{padding:11px 12px}
+  main{padding:9px}
+  header{padding:10px}
   header h1{font-size:16px}
   .status{width:100%;margin-left:0}
   .day-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
   .day-card-head{padding:9px}
-  .day-summary img{width:34px;height:34px}
+  .chart-grid{grid-template-columns:1fr}
 }
 </style>
 </head>
 <body>
+
 <header>
   <h1>日本天氣比較</h1>
   <div class="header-actions">
-    <button id="refreshBtn" class="primary">更新天氣</button>
+    <button id="refreshBtn" class="primary">更新</button>
     <button id="manageBtn">管理城市</button>
   </div>
 </header>
 
 <main>
-  <section id="homeView">
-    <div class="toolbar">
-      <label for="sortSelect">排序</label>
-      <select id="sortSelect">
-        <option value="default">預設順序</option>
-        <option value="name">城市名稱</option>
-      </select>
-      <span id="homeStatus" class="status">準備就緒</span>
-    </div>
-    <div class="panel">
-      <div class="panel-title">
-        <span>城市天氣比較</span>
-        <span class="muted" style="font-size:12px;font-weight:400">點擊城市查看詳細預報</span>
-      </div>
-      <div class="table-wrap">
-        <table id="compareTable">
-          <thead id="compareHead"></thead>
-          <tbody id="compareBody"></tbody>
-        </table>
-      </div>
-    </div>
-    <div class="panel">
-      <div class="panel-title">城市清單</div>
-      <div id="cityChips" class="city-list"></div>
-    </div>
-  </section>
+  <div class="toolbar">
+    <label for="sortSelect">排序</label>
+    <select id="sortSelect">
+      <option value="default">預設順序</option>
+      <option value="name">城市名稱</option>
+    </select>
+    <span id="homeStatus" class="status">準備就緒</span>
+  </div>
 
-  <section id="detailView">
-    <div class="back-row">
-      <button id="backBtn">← 返回城市比較</button>
+  <div class="panel">
+    <div class="panel-title">
+      <span>城市天氣比較</span>
+      <span class="muted" style="font-size:12px;font-weight:400">點擊城市列展開詳細預報</span>
     </div>
-    <div class="detail-heading">
-      <h2 id="detailTitle"></h2>
-      <div class="mode-tabs">
-        <button data-mode="10days" class="active">10 日預報</button>
-        <button data-mode="3hours">3 小時預報</button>
-        <button data-mode="1hour">1 小時預報</button>
-      </div>
+    <div class="table-wrap">
+      <table id="compareTable">
+        <thead id="compareHead"></thead>
+        <tbody id="compareBody"></tbody>
+      </table>
     </div>
-    <div id="detailStatus" class="muted" style="font-size:12px;margin-bottom:12px"></div>
-    <div id="detailContent"></div>
-  </section>
+  </div>
+
+  <div class="panel">
+    <div class="panel-title">城市清單</div>
+    <div id="cityChips" class="city-list"></div>
+  </div>
 </main>
 
 <div id="cityModal" class="modal-backdrop">
@@ -345,18 +346,16 @@ thead th:first-child{z-index:8;background:#eaf0f7}
 <script>
 "use strict";
 
-/* =========================
-   1. 基本設定
-========================= */
+/* =====================================
+   1. 設定
+===================================== */
 
-// 請改成自己的後端 API
-const API_ENDPOINT = "https://newsbeiter.onrender.com/api/fetch";
+const API_ENDPOINT="https://newsbeiter.onrender.com/api/fetch";
+const CACHE_MINUTES=30;
+const CACHE_PREFIX="jpWeatherCache_v4_";
+const CITY_STORAGE_KEY="jpWeatherCities_v4";
 
-const CACHE_MINUTES = 30;
-const CACHE_PREFIX = "jpWeatherCache_";
-const CITY_STORAGE_KEY = "jpWeatherCities_v3";
-
-const DEFAULT_CITIES = [
+const DEFAULT_CITIES=[
   {name:"京都",url:"https://tenki.jp/lite/forecast/6/29/6110/26100/10days.html"},
   {name:"大阪",url:"https://tenki.jp/lite/forecast/6/30/6200/27100/10days.html"},
   {name:"神戶",url:""},
@@ -397,26 +396,26 @@ const DEFAULT_CITIES = [
   {name:"那霸",url:""}
 ];
 
-let cities = loadCities();
-let weatherData = {};
-let currentCity = null;
-let currentMode = "10days";
-let expandedDayIndex = -1;
+let cities=loadCities();
+let weatherData={};
+let expandedCity=null;
+let detailModes={};
+let chartInstances=[];
 
-/* =========================
-   2. DOM 與工具函式
-========================= */
+/* =====================================
+   2. 通用函式
+===================================== */
 
-const $ = selector => document.querySelector(selector);
+const $=selector=>document.querySelector(selector);
 
 function escapeHTML(value){
-  return String(value ?? "").replace(/[&<>"']/g,char=>({
+  return String(value??"").replace(/[&<>"']/g,char=>({
     "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
   }[char]));
 }
 
-function cleanText(element){
-  return element?.textContent?.replace(/\s+/g," ").trim() || "";
+function text(el){
+  return el?.textContent?.replace(/\s+/g," ").trim()||"";
 }
 
 function absoluteUrl(url){
@@ -430,7 +429,7 @@ function loadCities(){
     const saved=JSON.parse(localStorage.getItem(CITY_STORAGE_KEY));
     if(Array.isArray(saved))return saved;
   }catch(e){}
-  return DEFAULT_CITIES.map(city=>({...city}));
+  return DEFAULT_CITIES.map(x=>({...x}));
 }
 
 function saveCities(){
@@ -440,8 +439,7 @@ function saveCities(){
 function cacheGet(url){
   try{
     const item=JSON.parse(localStorage.getItem(CACHE_PREFIX+url));
-    if(!item)return null;
-    if(Date.now()-item.time>CACHE_MINUTES*60*1000)return null;
+    if(!item||Date.now()-item.time>CACHE_MINUTES*60000)return null;
     return item.html;
   }catch(e){return null;}
 }
@@ -454,342 +452,272 @@ function cacheSet(url,html){
   }catch(e){}
 }
 
-function setHomeStatus(message){
-  $("#homeStatus").textContent=message;
-}
-
-function setDetailStatus(message){
-  $("#detailStatus").textContent=message;
-}
-
-function parseNumber(text){
-  const match=String(text??"").match(/-?\d+(?:\.\d+)?/);
+function numberValue(value){
+  if(value===null||value===undefined)return null;
+  const match=String(value).replace(/,/g,"").match(/-?\d+(?:\.\d+)?/);
   return match?Number(match[0]):null;
 }
 
-function displayValue(value,suffix=""){
-  if(value===null||value===undefined||value==="")return "—";
-  return `${value}${suffix}`;
-}
-
-function getTextValues(parent,selector){
-  const row=parent?.querySelector(selector);
-  if(!row)return [];
-  return [...row.querySelectorAll(":scope > td")].map(cleanText);
-}
-
-function getDirectCells(parent,selector){
-  const row=parent?.querySelector(selector);
+function directCells(row){
   return row?[...row.querySelectorAll(":scope > td")]:[];
 }
 
-function getImageInfo(cell){
+function rowValues(table,className){
+  const row=table.querySelector("tr."+className);
+  return directCells(row).map(cell=>text(cell));
+}
+
+function imageInfo(cell){
   const img=cell?.querySelector("img");
   return {
-    text:cleanText(cell?.querySelector("p"))||img?.alt||cleanText(cell),
+    text:text(cell?.querySelector("p"))||img?.alt||text(cell),
     icon:absoluteUrl(img?.getAttribute("src")||"")
   };
 }
 
-/* =========================
-   3. 後端抓取
-========================= */
+function setStatus(value){
+  $("#homeStatus").textContent=value;
+}
 
-async function fetchWeatherHTML(url,force=false){
-  if(!url)throw new Error("尚未設定此城市的 tenki.jp 網址");
+/* =====================================
+   3. 抓取 HTML
+===================================== */
+
+async function fetchHTML(url,force=false){
+  if(!url)throw new Error("尚未設定預報網址");
 
   if(!force){
     const cached=cacheGet(url);
     if(cached)return cached;
   }
 
-  const requestUrl=API_ENDPOINT+"?url="+encodeURIComponent(url);
-  const response=await fetch(requestUrl);
+  const response=await fetch(
+    API_ENDPOINT+"?url="+encodeURIComponent(url)
+  );
 
   if(!response.ok){
-    throw new Error(`後端請求失敗：HTTP ${response.status}`);
+    throw new Error("HTTP "+response.status);
   }
 
-  const contentType=response.headers.get("content-type")||"";
+  const type=response.headers.get("content-type")||"";
   let html="";
 
-  if(contentType.includes("application/json")){
+  if(type.includes("application/json")){
     const data=await response.json();
-    html=
-      typeof data==="string"?data:
-      typeof data.html==="string"?data.html:
-      typeof data.content==="string"?data.content:
-      typeof data.body==="string"?data.body:
-      typeof data.data==="string"?data.data:"";
-
-    if(!html)throw new Error("後端 JSON 沒有可讀取的 HTML 字串");
+    html=typeof data==="string"?data:
+      data.html||data.content||data.body||
+      (typeof data.data==="string"?data.data:"");
   }else{
     html=await response.text();
   }
 
-  if(!html||html.length<100){
-    throw new Error("取得的網頁內容不完整");
+  if(typeof html!=="string"||html.length<100){
+    throw new Error("後端沒有回傳完整 HTML");
   }
 
   cacheSet(url,html);
   return html;
 }
 
-/* =========================
-   4. 預報網址轉換
-========================= */
+/* =====================================
+   4. 網址轉換
+===================================== */
 
-function getForecastUrl(city,mode){
+function forecastUrl(city,mode){
   if(!city.url)return "";
 
   const url=new URL(city.url);
-  let path=url.pathname;
+  let path=url.pathname.replace("/lite/forecast/","/forecast/");
 
-  // tenki.jp lite 的 10 日頁面，轉成一般 forecast 路徑
-  path=path.replace("/lite/forecast/","/forecast/");
-
-  if(mode==="3hours"){
-    path=path.replace(/10days\.html$/,"3hours.html");
-  }else if(mode==="1hour"){
-    path=path.replace(/10days\.html$/,"1hour.html");
-  }
+  if(mode==="3hours")path=path.replace(/10days\.html$/,"3hours.html");
+  if(mode==="1hour")path=path.replace(/10days\.html$/,"1hour.html");
 
   url.pathname=path;
   return url.href;
 }
 
-/* =========================
+/* =====================================
    5. 10 日預報解析
-========================= */
+===================================== */
 
-function parseTenDayForecast(html){
+function parseTenDays(html){
   const doc=new DOMParser().parseFromString(html,"text/html");
   const lists=[...doc.querySelectorAll("dl.forecast10days-list")];
 
   return lists.map((list,index)=>{
     const title=list.querySelector("dt.forecast10days-title");
-    const item=list.querySelector("dd.forecast10days-actab");
+    const dds=[...list.querySelectorAll(":scope > dd")];
 
-    if(!item)return null;
+    const findDD=(className)=>{
+      return dds.find(dd=>dd.classList.contains(className))||
+        list.querySelector("dd."+className);
+    };
 
-    const summary=item.querySelector(".forecast10days-actab-content");
-    const summaryRoot=summary||item;
+    const forecastDD=findDD("forecast-item");
+    const tempDD=findDD("temp");
+    const probabilityDD=findDD("prob-precip");
+    const precipDD=findDD("precip");
 
-    const date=
-      cleanText(title)||
-      cleanText(item.querySelector(".days"))||
-      `第 ${index+1} 天`;
-
-    // 重要：讀取 forecast-item 內所有 p img
-    const forecastItem=item.querySelector("dd.forecast-item")
-      ||item.querySelector(".forecast-item");
-
-    const icons=forecastItem
-      ?[...forecastItem.querySelectorAll("p img")].map(img=>({
+    // tenki.jp 的天氣圖示可能有多個 p img
+    const icons=forecastDD
+      ?[...forecastDD.querySelectorAll("p img")].map(img=>({
         text:img.alt||"",
         icon:absoluteUrl(img.getAttribute("src")||"")
       }))
       :[];
 
-    const iconFallback=item.querySelectorAll(".forecast img");
-    if(!icons.length){
-      [...iconFallback].forEach(img=>icons.push({
-        text:img.alt||"",
-        icon:absoluteUrl(img.getAttribute("src")||"")
-      }));
-    }
-
-    const tempText=cleanText(item.querySelector(".temp"));
+    const tempText=text(tempDD);
     const tempNumbers=(tempText.match(/-?\d+(?:\.\d+)?/g)||[]);
 
-    const precipitationProbability=cleanText(item.querySelector(".prob-precip"));
-    const precipitation=cleanText(item.querySelector(".precip"));
+    // 詳細內容可能在 dd.forecast10days-actab-content
+    const detailDD=findDD("forecast10days-actab")||
+      list.querySelector("dd.forecast10days-actab");
 
-    const content=item.querySelector(".forecast10days-actab-content-list")
-      ||item;
-
+    const detailRoot=detailDD||list;
     const details=[];
-    const detailSelectors=[
+
+    const detailMap=[
       [".sunrise","日出"],
       [".sunset","日落"],
       [".humidity","濕度"],
-      [".wind","風"],
       [".wind-blow","風向"],
       [".wind-speed","風速"]
     ];
 
-    detailSelectors.forEach(([selector,label])=>{
-      const el=content.querySelector(selector);
+    detailMap.forEach(([selector,label])=>{
+      const el=detailRoot.querySelector(selector);
       if(el){
-        const value=cleanText(el);
+        const value=text(el);
         if(value)details.push({label,value});
       }
     });
 
+    // 讀取詳細區內各列資料，保留逐時資料
     const hourlyRows=[];
-    const detailRoot=item.querySelector(".forecast10days-actab-content-list");
-    if(detailRoot){
-      detailRoot.querySelectorAll("tr").forEach(row=>{
-        const cells=[...row.querySelectorAll("th,td")];
-        if(cells.length){
-          hourlyRows.push({
-            label:cleanText(cells[0]),
-            values:cells.slice(1).map(cleanText)
-          });
-        }
-      });
-    }
+    detailRoot.querySelectorAll("tr").forEach(row=>{
+      const cells=[...row.querySelectorAll("th,td")];
+      if(cells.length>1){
+        hourlyRows.push({
+          label:text(cells[0]),
+          values:cells.slice(1).map(text)
+        });
+      }
+    });
 
     return {
-      date,
+      date:text(title)||"第 "+(index+1)+" 天",
       icons,
       tempHigh:tempNumbers[0]||"",
       tempLow:tempNumbers[1]||"",
       tempText,
-      precipitationProbability,
-      precipitation,
+      probability:text(probabilityDD),
+      precipitation:text(precipDD),
       details,
       hourlyRows
     };
-  }).filter(Boolean);
+  }).filter(day=>day.icons.length||day.tempText||day.date);
 }
 
-/* =========================
+/* =====================================
    6. 3 小時預報解析
-========================= */
+===================================== */
 
-function parseThreeHourForecast(html){
-  const doc=new DOMParser().parseFromString(html,"text/html");
-  const panel=doc.querySelector("#forecast-panel-3h");
-
-  if(!panel)return [];
-
-  // 先找出面板內的表格
-  const tables=[...panel.querySelectorAll("table")];
-
-  if(!tables.length){
-    // 部分頁面可能以其他區塊包裝資料
-    const rows=[...panel.querySelectorAll("tr")];
-    if(!rows.length)return [];
-    return [{
-      title:"3 小時預報",
-      rows:rows.map(row=>({
-        label:cleanText(row.querySelector("th"))||
-          cleanText(row.querySelector("td")),
-        values:[...row.querySelectorAll(":scope > td")].map(cell=>({
-          text:cleanText(cell),
-          icon:absoluteUrl(cell.querySelector("img")?.getAttribute("src")||"")
-        }))
-      }))
-    }];
-  }
-
-  return tables.map((table,index)=>{
-    const rows=[...table.querySelectorAll("tr")].map(row=>{
-      const header=row.querySelector(":scope > th");
-      const cells=[...row.querySelectorAll(":scope > td")];
-
-      return {
-        label:cleanText(header)||cleanText(cells.shift()),
-        values:cells.map(cell=>{
-          const info=getImageInfo(cell);
-          return {
-            text:info.text,
-            icon:info.icon,
-            raw:cleanText(cell)
-          };
-        })
-      };
-    }).filter(row=>row.label||row.values.length);
-
-    const title=
-      cleanText(table.querySelector("caption"))||
-      cleanText(table.closest("section")?.querySelector("h2,h3"))||
-      `預報資料 ${index+1}`;
-
-    return {title,rows};
-  });
-}
-
-/* =========================
-   7. 1 小時預報解析
-========================= */
-
-function parseOneHourTable(table){
+function parseThreeHourTable(table){
   if(!table)return null;
 
-  const row=className=>table.querySelector(`tr.${className}`);
+  const row=name=>table.querySelector("tr."+name);
+  const values=name=>rowValues(table,name);
 
-  const cells=className=>[
-    ...(row(className)?.querySelectorAll(":scope > td")||[])
-  ];
+  const head=row("head");
+  const date=text(head?.querySelector(".day-box"));
+  const sunrise=text(head?.querySelector(".sunrise-box"))
+    .replace(/^.*?日の出[｜|]?/,"").trim();
+  const sunset=text(head?.querySelector(".sunset-box"))
+    .replace(/^.*?日の入[｜|]?/,"").trim();
 
-  const cellText=el=>cleanText(el);
+  const hours=values("hour").map(v=>v.replace(/\D/g,""));
 
-  const values=className=>
-    cells(className).map(cell=>cellText(cell));
-
-  const weather=cells("weather").map(cell=>{
-    const img=cell.querySelector("img");
-    return {
-      text:cell.querySelector("p")?.textContent?.trim()
-        ||img?.alt
-        ||cellText(cell),
-      icon:absoluteUrl(img?.getAttribute("src")||"")
-    };
-  });
-
-  const windCells=cells("wind-blow");
-
-  const windDirection=windCells.map(cell=>
-    cell.querySelector("p span")?.textContent?.trim()
-    ||cell.querySelector("img")?.alt
-    ||""
+  const weather=directCells(row("weather")).map(imageInfo);
+  const windDirection=directCells(row("wind-blow")).map(cell=>
+    text(cell.querySelector("p"))||
+    cell.querySelector("img")?.alt||""
   );
-
-  const head=table.querySelector("tr.head");
-
-  const dateText=
-    head?.querySelector(".day-box")?.textContent
-      ?.replace(/\s+/g," ")
-      .trim()||"";
-
-  const sunrise=
-    head?.querySelector(".sunrise-box")?.textContent
-      ?.replace(/\s+/g," ")
-      .trim()
-      .replace(/^日の出[｜|]?\s*/,"")||"";
-
-  const sunset=
-    head?.querySelector(".sunset-box")?.textContent
-      ?.replace(/\s+/g," ")
-      .trim()
-      .replace(/^日の入[｜|]?\s*/,"")||"";
-
-  const hours=values("hour").map(value=>
-    value.replace(/\D/g,"")
-  );
-
-  const getValues=className=>
-    values(className).map(value=>value||"—");
 
   return {
-    date:dateText,
+    date,
     sunrise,
     sunset,
     hours,
     weather,
-    temperature:getValues("temperature"),
-    precipitationProbability:getValues("prob-precip"),
-    precipitation:getValues("precipitation"),
-    snow:getValues("snow_fall"),
-    humidity:getValues("humidity"),
+    temperature:values("temperature"),
+    probability:values("prob-precip"),
+    precipitation:values("precipitation"),
+    precipitationIcons:directCells(row("precip-graph")).map(cell=>{
+      const img=cell.querySelector("img");
+      return img?.alt||text(cell);
+    }),
+    snow:values("snow_fall"),
+    humidity:values("humidity"),
     windDirection,
-    windSpeed:getValues("wind-speed")
+    windSpeed:values("wind-speed")
   };
 }
 
-function parseOneHourForecast(html){
+function parseThreeHours(html){
+  const doc=new DOMParser().parseFromString(html,"text/html");
+
+  const ids=[
+    "forecast-point-3h-today",
+    "forecast-point-3h-tomorrow",
+    "forecast-point-3h-dayaftertomorrow"
+  ];
+
+  return ids.map(id=>parseThreeHourTable(doc.getElementById(id))).filter(Boolean);
+}
+
+/* =====================================
+   7. 1 小時預報解析
+===================================== */
+
+function parseOneHourTable(table){
+  if(!table)return null;
+
+  const row=name=>table.querySelector("tr."+name);
+  const values=name=>rowValues(table,name);
+
+  const head=row("head");
+  const date=text(head?.querySelector(".day-box"));
+  const sunrise=text(head?.querySelector(".sunrise-box"))
+    .replace(/^.*?日の出[｜|]?/,"").trim();
+  const sunset=text(head?.querySelector(".sunset-box"))
+    .replace(/^.*?日の入[｜|]?/,"").trim();
+
+  const hours=values("hour").map(v=>v.replace(/\D/g,""));
+
+  const weather=directCells(row("weather")).map(imageInfo);
+
+  const windDirection=directCells(row("wind-blow")).map(cell=>
+    text(cell.querySelector("p"))||
+    cell.querySelector("img")?.alt||""
+  );
+
+  return {
+    date,
+    sunrise,
+    sunset,
+    hours,
+    weather,
+    temperature:values("temperature"),
+    probability:values("prob-precip"),
+    precipitation:values("precipitation"),
+    snow:values("snow_fall"),
+    humidity:values("humidity"),
+    windDirection,
+    windSpeed:values("wind-speed")
+  };
+}
+
+function parseOneHour(html){
   const doc=new DOMParser().parseFromString(html,"text/html");
 
   const ids=[
@@ -798,16 +726,155 @@ function parseOneHourForecast(html){
     "forecast-point-1h-dayaftertomorrow"
   ];
 
-  return ids
-    .map(id=>parseOneHourTable(doc.getElementById(id)))
-    .filter(Boolean);
+  return ids.map(id=>parseOneHourTable(doc.getElementById(id))).filter(Boolean);
 }
 
-/* =========================
-   8. 首頁比較表
-========================= */
+/* =====================================
+   8. Canvas 圖表
+===================================== */
 
-function getCityData(city){
+function drawChart(canvas,labels,values,type,unit){
+  if(!canvas)return;
+
+  const rect=canvas.getBoundingClientRect();
+  const width=Math.max(260,rect.width||320);
+  const height=180;
+  const ratio=window.devicePixelRatio||1;
+
+  canvas.width=width*ratio;
+  canvas.height=height*ratio;
+
+  const ctx=canvas.getContext("2d");
+  ctx.scale(ratio,ratio);
+
+  const left=35,right=12,top=16,bottom=35;
+  const chartW=width-left-right;
+  const chartH=height-top-bottom;
+
+  const nums=values.map(numberValue);
+  const valid=nums.filter(v=>v!==null);
+
+  if(!valid.length){
+    ctx.fillStyle="#888";
+    ctx.font="12px sans-serif";
+    ctx.fillText("沒有可用資料",left,80);
+    return;
+  }
+
+  let min=Math.min(0,...valid);
+  let max=Math.max(...valid);
+
+  if(type==="line"){
+    min=Math.floor((min-2)/5)*5;
+    max=Math.ceil((max+2)/5)*5;
+  }else{
+    min=0;
+    max=Math.max(1,Math.ceil(max*1.2));
+  }
+
+  if(max===min)max=min+1;
+
+  const y=value=>top+(max-value)/(max-min)*chartH;
+  const x=index=>left+(labels.length<=1?chartW/2:index/(labels.length-1)*chartW);
+
+  ctx.font="10px sans-serif";
+  ctx.textAlign="right";
+  ctx.textBaseline="middle";
+  ctx.fillStyle="#778392";
+
+  for(let i=0;i<=4;i++){
+    const value=min+(max-min)*i/4;
+    const yy=y(value);
+    ctx.strokeStyle="#e8edf2";
+    ctx.lineWidth=1;
+    ctx.beginPath();
+    ctx.moveTo(left,yy);
+    ctx.lineTo(width-right,yy);
+    ctx.stroke();
+    ctx.fillText(Number(value.toFixed(1))+unit,left-6,yy);
+  }
+
+  if(type==="line"){
+    ctx.beginPath();
+    let started=false;
+
+    nums.forEach((value,index)=>{
+      if(value===null)return;
+      if(!started){
+        ctx.moveTo(x(index),y(value));
+        started=true;
+      }else{
+        ctx.lineTo(x(index),y(value));
+      }
+    });
+
+    ctx.strokeStyle="#df8742";
+    ctx.lineWidth=2;
+    ctx.stroke();
+
+    nums.forEach((value,index)=>{
+      if(value===null)return;
+      ctx.beginPath();
+      ctx.arc(x(index),y(value),3,0,Math.PI*2);
+      ctx.fillStyle="#fff";
+      ctx.fill();
+      ctx.strokeStyle="#df8742";
+      ctx.lineWidth=2;
+      ctx.stroke();
+
+      ctx.fillStyle="#4b5563";
+      ctx.font="10px sans-serif";
+      ctx.textAlign="center";
+      ctx.fillText(value.toFixed(1),x(index),y(value)-10);
+    });
+  }else{
+    const step=chartW/Math.max(1,labels.length);
+    const barW=Math.max(3,step*.55);
+
+    nums.forEach((value,index)=>{
+      if(value===null)return;
+      const yy=y(value);
+      ctx.fillStyle="#6ba6d9";
+      ctx.fillRect(
+        x(index)-barW/2,
+        yy,
+        barW,
+        Math.max(1,top+chartH-yy)
+      );
+    });
+  }
+
+  ctx.fillStyle="#778392";
+  ctx.font="10px sans-serif";
+  ctx.textAlign="center";
+  ctx.textBaseline="top";
+
+  const interval=Math.max(1,Math.ceil(labels.length/8));
+  labels.forEach((label,index)=>{
+    if(index%interval===0||index===labels.length-1){
+      ctx.fillText(label,x(index),top+chartH+8);
+    }
+  });
+}
+
+function renderCharts(containerId,labels,temperatures,precipitation){
+  const container=document.getElementById(containerId);
+  if(!container)return;
+
+  const tempCanvas=container.querySelector(".temperature-chart");
+  const rainCanvas=container.querySelector(".precipitation-chart");
+
+  requestAnimationFrame(()=>{
+    drawChart(tempCanvas,labels,temperatures,"line","°");
+    drawChart(rainCanvas,labels,precipitation,"bar","mm");
+  });
+}
+
+/* =====================================
+   9. 首頁比較表
+===================================== */
+
+function cityDays(city){
   return weatherData[city.name]?.tenDays||[];
 }
 
@@ -818,10 +885,7 @@ function renderHome(){
     sorted.sort((a,b)=>a.name.localeCompare(b.name,"zh-Hant"));
   }
 
-  const maxDays=Math.max(
-    1,
-    ...sorted.map(city=>getCityData(city).length)
-  );
+  const maxDays=Math.max(1,...sorted.map(city=>cityDays(city).length));
 
   let head="<tr><th>城市</th>";
   for(let i=0;i<maxDays;i++){
@@ -833,9 +897,11 @@ function renderHome(){
   let body="";
 
   sorted.forEach(city=>{
-    const days=getCityData(city);
+    const days=cityDays(city);
+    const isOpen=expandedCity===city.name;
 
-    body+=`<tr><td><span class="city-name" data-city="${escapeHTML(city.name)}">${escapeHTML(city.name)}</span></td>`;
+    body+=`<tr class="city-row ${isOpen?"selected":""}" data-city="${escapeHTML(city.name)}">
+      <td><span class="city-name">${escapeHTML(city.name)}</span><span class="city-arrow">${isOpen?"▼":"▶"}</span></td>`;
 
     for(let i=0;i<maxDays;i++){
       const day=days[i];
@@ -845,27 +911,42 @@ function renderHome(){
         continue;
       }
 
-      const iconHTML=day.icons.slice(0,3).map(item=>
+      const icons=day.icons.slice(0,3).map(item=>
         item.icon?`<img src="${escapeHTML(item.icon)}" alt="${escapeHTML(item.text)}">`:""
       ).join("");
 
       body+=`<td>
-        <div class="weather-icons">${iconHTML||"—"}</div>
+        <div class="weather-icons">${icons||"—"}</div>
         <div class="weather-text">${escapeHTML(day.icons.map(x=>x.text).filter(Boolean).join(" / "))}</div>
         <div class="temp">
           <span class="temp-high">${escapeHTML(day.tempHigh||"—")}°</span>
           /
           <span class="temp-low">${escapeHTML(day.tempLow||"—")}°</span>
         </div>
-        <div class="precip">${escapeHTML(day.precipitationProbability||"")}</div>
+        <div class="precip">${escapeHTML(day.probability||"")}</div>
       </td>`;
     }
 
     body+="</tr>";
+
+    if(isOpen){
+      body+=`<tr class="expanded-row">
+        <td colspan="${maxDays+1}">
+          <div class="detail-panel" id="inlineDetail">
+            ${renderInlineDetail(city)}
+          </div>
+        </td>
+      </tr>`;
+    }
   });
 
-  $("#compareBody").innerHTML=body||'<tr><td>尚未加入城市</td></tr>';
+  $("#compareBody").innerHTML=body;
   renderCityChips();
+
+  if(expandedCity){
+    const mode=detailModes[expandedCity]||"10days";
+    loadInlineMode(expandedCity,mode);
+  }
 }
 
 function renderCityChips(){
@@ -874,301 +955,264 @@ function renderCityChips(){
   ).join("");
 }
 
-/* =========================
-   9. 城市資料載入
-========================= */
+/* =====================================
+   10. 詳細卡片內容
+===================================== */
 
-async function loadCity(city,force=false){
-  if(!city.url){
-    throw new Error(`${city.name} 尚未設定 10 日預報網址`);
-  }
+function renderInlineDetail(city){
+  const mode=detailModes[city.name]||"10days";
 
-  const html=await fetchWeatherHTML(city.url,force);
-  const tenDays=parseTenDayForecast(html);
-
-  weatherData[city.name]={
-    ...(weatherData[city.name]||{}),
-    tenDays,
-    loadedAt:Date.now()
-  };
-
-  return tenDays;
+  return `
+    <div class="detail-top">
+      <h3>${escapeHTML(city.name)} 天氣詳細預報</h3>
+      <div class="mode-tabs">
+        <button data-mode="10days" class="${mode==="10days"?"active":""}">10 日</button>
+        <button data-mode="3hours" class="${mode==="3hours"?"active":""}">3 小時</button>
+        <button data-mode="1hour" class="${mode==="1hour"?"active":""}">1 小時</button>
+      </div>
+    </div>
+    <div class="inline-content" id="inlineContent">
+      ${mode==="10days"?renderTenDayCards(cityDays(city)):'<div class="loading">載入預報中…</div>'}
+    </div>
+  `;
 }
 
-async function loadAllCities(force=false){
-  setHomeStatus("正在更新天氣資料…");
-
-  const available=cities.filter(city=>city.url);
-  let success=0;
-  let failed=0;
-
-  // 逐一請求，避免一次發出過多請求
-  for(const city of available){
-    try{
-      await loadCity(city,force);
-      success++;
-      setHomeStatus(`已完成 ${success}/${available.length}`);
-    }catch(error){
-      failed++;
-      console.error(city.name,error);
-    }
-  }
-
-  renderHome();
-  setHomeStatus(`完成：成功 ${success} 個，失敗 ${failed} 個。未設定網址的城市不會抓取。`);
-}
-
-/* =========================
-   10. 詳細頁：10 日預報
-========================= */
-
-function renderTenDayDetail(days){
-  if(!days.length){
-    return '<div class="empty">沒有取得 10 日預報資料。</div>';
-  }
+function renderTenDayCards(days){
+  if(!days.length)return '<div class="empty">尚無 10 日預報資料</div>';
 
   return `<div class="day-grid">${
-    days.map((day,index)=>{
-      const iconHTML=day.icons.map(item=>
-        item.icon
-          ?`<img src="${escapeHTML(item.icon)}" alt="${escapeHTML(item.text)}" title="${escapeHTML(item.text)}">`
-          :""
+    days.map(day=>{
+      const icons=day.icons.map(item=>
+        item.icon?`<img src="${escapeHTML(item.icon)}" alt="${escapeHTML(item.text)}">`:""
       ).join("");
 
-      const iconText=day.icons.map(item=>item.text).filter(Boolean).join(" / ");
-
-      const detailHTML=[
-        ["降雨機率",day.precipitationProbability],
+      const details=[
+        ["降雨機率",day.probability],
         ["降水量",day.precipitation],
-        ["日最高溫",day.tempHigh?day.tempHigh+"°C":""],
-        ["日最低溫",day.tempLow?day.tempLow+"°C":""],
         ...day.details.map(item=>[item.label,item.value])
-      ].filter(item=>item[1]).map(item=>
-        `<div class="detail-line"><span>${escapeHTML(item[0])}</span><strong>${escapeHTML(item[1])}</strong></div>`
+      ].filter(x=>x[1]).map(([label,value])=>
+        `<div class="detail-line"><span>${escapeHTML(label)}</span><strong>${escapeHTML(value)}</strong></div>`
       ).join("");
 
-      const hourlyHTML=day.hourlyRows.map(row=>
+      const hourly=day.hourlyRows.map(row=>
         `<div class="detail-line"><span>${escapeHTML(row.label)}</span><span>${escapeHTML(row.values.join(" / "))}</span></div>`
       ).join("");
 
-      return `<article class="day-card ${expandedDayIndex===index?"expanded":""}" data-day-index="${index}">
+      return `<div class="day-card">
         <div class="day-card-head">
-          <div class="day-date">${escapeHTML(day.date||("第 "+(index+1)+" 天"))}</div>
-          <div class="day-summary">
-            <div class="weather-icons">${iconHTML||"—"}</div>
-            <div class="weather-text">${escapeHTML(iconText)}</div>
+          <div class="day-date">${escapeHTML(day.date)}</div>
+          <div class="day-weather">
+            ${icons||"—"}
+            <span class="day-weather-text">${escapeHTML(day.icons.map(x=>x.text).filter(Boolean).join(" / "))}</span>
           </div>
           <div class="day-temps">
             <span class="temp-high">${escapeHTML(day.tempHigh||"—")}°</span>
             <span class="temp-low">${escapeHTML(day.tempLow||"—")}°</span>
           </div>
-          <div class="muted" style="font-size:12px;margin-top:6px">
-            降雨機率：${escapeHTML(day.precipitationProbability||"—")}
-          </div>
         </div>
-        <div class="day-card-content">
-          ${detailHTML||""}
-          ${hourlyHTML}
-          ${!detailHTML&&!hourlyHTML?'<div class="muted">此日期沒有其他詳細資料。</div>':""}
+        <div class="day-card-body">
+          ${details||""}${hourly||""}
+          ${!details&&!hourly?'<span class="muted">沒有其他詳細資料</span>':""}
         </div>
-      </article>`;
+      </div>`;
     }).join("")
   }</div>`;
 }
 
-/* =========================
-   11. 詳細頁：3 小時預報
-========================= */
+/* =====================================
+   11. 3 小時及 1 小時卡片
+===================================== */
 
-function renderThreeHourDetail(data){
-  if(!data.length){
-    return '<div class="empty">找不到 #forecast-panel-3h 內的預報表格。請確認後端取得的是完整頁面 HTML。</div>';
+function renderHourlyDays(days,mode){
+  if(!days.length){
+    return '<div class="empty">找不到指定的預報資料表，請檢查來源 HTML。</div>';
   }
 
-  return data.map(section=>{
-    const rows=section.rows.map(row=>{
-      const values=row.values.map(value=>{
-        if(typeof value==="string")return escapeHTML(value);
+  return days.map((day,index)=>{
+    const labels=day.hours.map(hour=>hour+"時");
+    const chartId="chart_"+mode+"_"+index+"_"+Date.now();
 
-        if(value.icon){
-          return `<div class="weather-icons"><img src="${escapeHTML(value.icon)}" alt="${escapeHTML(value.text)}"></div><div class="weather-text">${escapeHTML(value.text)}</div>`;
-        }
-
-        return escapeHTML(value.text||value.raw||"—");
-      });
-
-      return `<tr>
-        <th>${escapeHTML(row.label||"資料")}</th>
-        ${values.map(value=>`<td>${value||"—"}</td>`).join("")}
-      </tr>`;
+    const weatherCells=day.hours.map((hour,i)=>{
+      const w=day.weather[i]||{};
+      return `<td class="hour-weather">
+        ${w.icon?`<img src="${escapeHTML(w.icon)}" alt="${escapeHTML(w.text)}">`:""}
+        <div class="weather-text">${escapeHTML(w.text||"—")}</div>
+      </td>`;
     }).join("");
 
-    return `<div class="panel hour-section">
-      <h3>${escapeHTML(section.title)}</h3>
-      <div class="hour-table-wrap">
-        <table class="hour-table"><tbody>${rows}</tbody></table>
-      </div>
-    </div>`;
-  }).join("");
-}
+    const row=(label,values,suffix="")=>
+      `<tr><th>${label}</th>${day.hours.map((h,i)=>
+        `<td>${escapeHTML(values[i]??"—")}${suffix}</td>`
+      ).join("")}</tr>`;
 
-/* =========================
-   12. 詳細頁：1 小時預報
-========================= */
-
-function renderOneHourDetail(days){
-  if(!days.length){
-    return '<div class="empty">找不到 1 小時預報資料表。請確認頁面包含指定的三張表格。</div>';
-  }
-
-  const rowDefinitions=[
-    ["weather","天氣","weather"],
-    ["temperature","氣溫","°C"],
-    ["precipitationProbability","降雨機率","%"],
-    ["precipitation","降水量","mm"],
-    ["snow","降雪量","cm"],
-    ["humidity","濕度","%"],
-    ["windDirection","風向",""],
-    ["windSpeed","風速","m/s"]
-  ];
-
-  return days.map(day=>{
-    const hours=day.hours||[];
-
-    const hourHeader=hours.map(hour=>
-      `<th>${escapeHTML(hour)}時</th>`
+    const windCells=day.hours.map((hour,i)=>
+      `<td>${escapeHTML(day.windDirection[i]||"—")}<br>${escapeHTML(day.windSpeed[i]||"—")} m/s</td>`
     ).join("");
 
-    const rows=rowDefinitions.map(([key,label,suffix])=>{
-      const values=day[key]||[];
+    const graphHTML=`
+      <div class="chart-grid" id="${chartId}">
+        <div class="chart-card">
+          <div class="chart-title">氣溫（折線圖）</div>
+          <div class="chart-wrap"><canvas class="temperature-chart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">降水量（柱狀圖）</div>
+          <div class="chart-wrap"><canvas class="precipitation-chart"></canvas></div>
+        </div>
+      </div>`;
 
-      const cells=hours.map((hour,index)=>{
-        const value=values[index];
+    const tableHTML=`
+      <div class="hour-table-wrap">
+        <table class="hour-table">
+          <thead><tr><th>項目</th>${labels.map(label=>`<th>${escapeHTML(label)}</th>`).join("")}</tr></thead>
+          <tbody>
+            <tr><th>天氣</th>${weatherCells}</tr>
+            ${row("氣溫",day.temperature,"°C")}
+            ${row("降水機率",day.probability,"%")}
+            ${row("降水量",day.precipitation," mm")}
+            ${row("降雪量",day.snow," cm")}
+            ${row("濕度",day.humidity,"%")}
+            <tr><th>風向／風速</th>${windCells}</tr>
+          </tbody>
+        </table>
+      </div>`;
 
-        if(key==="weather"){
-          const weather=value||{};
-          return `<td class="hour-cell-weather">
-            ${weather.icon?`<img src="${escapeHTML(weather.icon)}" alt="${escapeHTML(weather.text)}">`:""}
-            <div class="weather-text">${escapeHTML(weather.text||"—")}</div>
-          </td>`;
-        }
-
-        return `<td>${escapeHTML(displayValue(value,suffix))}</td>`;
-      }).join("");
-
-      return `<tr><th>${label}</th>${cells}</tr>`;
-    }).join("");
-
-    return `<div class="panel hour-section">
-      <h3>${escapeHTML(day.date||"1 小時預報")}
+    return `<section class="panel hour-section">
+      <h4>
+        ${escapeHTML(day.date||("第 "+(index+1)+" 天"))}
         <span class="muted" style="font-size:12px;font-weight:400">
           ${day.sunrise?"日出 "+escapeHTML(day.sunrise):""}
           ${day.sunset?"　日落 "+escapeHTML(day.sunset):""}
         </span>
-      </h3>
-      <div class="hour-table-wrap">
-        <table class="hour-table">
-          <thead><tr><th>時間</th>${hourHeader}</tr></thead>
-          <tbody>${rows}</tbody>
-        </table>
+      </h4>
+      <div style="padding:12px">
+        ${graphHTML}
+        ${tableHTML}
       </div>
-    </div>`;
+    </section>`;
   }).join("");
 }
 
-/* =========================
-   13. 詳細頁載入與切換
-========================= */
+function drawAllHourlyCharts(days,mode){
+  days.forEach((day,index)=>{
+    const chartIdPrefix="chart_"+mode+"_"+index+"_";
+    const container=[...document.querySelectorAll(".chart-grid")]
+      .find(el=>el.id.startsWith(chartIdPrefix));
 
-function showHome(){
-  currentCity=null;
-  $("#homeView").style.display="block";
-  $("#detailView").style.display="none";
-}
+    if(!container)return;
 
-async function openCity(city){
-  currentCity=city;
-  currentMode="10days";
-  expandedDayIndex=-1;
-
-  $("#homeView").style.display="none";
-  $("#detailView").style.display="block";
-  $("#detailTitle").textContent=city.name;
-
-  document.querySelectorAll(".mode-tabs button").forEach(button=>{
-    button.classList.toggle("active",button.dataset.mode==="10days");
+    const labels=day.hours.map(hour=>hour+"時");
+    drawChart(container.querySelector(".temperature-chart"),labels,day.temperature,"line","°");
+    drawChart(container.querySelector(".precipitation-chart"),labels,day.precipitation,"bar","mm");
   });
-
-  await renderCurrentMode();
-  window.scrollTo({top:0,behavior:"smooth"});
 }
 
-async function renderCurrentMode(){
-  if(!currentCity)return;
+/* =====================================
+   12. 詳細預報模式切換
+===================================== */
 
-  const content=$("#detailContent");
-  content.innerHTML='<div class="loading">正在載入預報資料…</div>';
-  setDetailStatus("");
+async function loadInlineMode(cityName,mode){
+  const city=cities.find(item=>item.name===cityName);
+  if(!city)return;
 
-  const url=getForecastUrl(currentCity,currentMode);
+  const content=$("#inlineContent");
+  if(!content)return;
 
-  if(!url){
-    content.innerHTML='<div class="empty">此城市尚未設定 tenki.jp 10 日預報網址，請先至「管理城市」設定。</div>';
+  if(mode==="10days"){
+    content.innerHTML=renderTenDayCards(cityDays(city));
     return;
   }
 
+  const url=forecastUrl(city,mode);
+
+  if(!url){
+    content.innerHTML='<div class="empty">請先設定這個城市的 tenki.jp 網址。</div>';
+    return;
+  }
+
+  content.innerHTML='<div class="loading">正在載入預報資料…</div>';
+
   try{
-    const html=await fetchWeatherHTML(url);
+    const html=await fetchHTML(url);
+    let days=[];
 
-    if(currentMode==="10days"){
-      let days=weatherData[currentCity.name]?.tenDays;
+    if(mode==="3hours")days=parseThreeHours(html);
+    if(mode==="1hour")days=parseOneHour(html);
 
-      if(!days){
-        days=parseTenDayForecast(html);
-        weatherData[currentCity.name]={tenDays:days};
-      }
+    content.innerHTML=renderHourlyDays(days,mode);
+    drawAllHourlyCharts(days,mode);
 
-      content.innerHTML=renderTenDayDetail(days);
-      setDetailStatus(`10 日預報 · ${days.length} 天資料`);
+    if(!days.length){
+      content.innerHTML='<div class="empty">來源頁面沒有找到預期的預報表格。</div>';
     }
-
-    if(currentMode==="3hours"){
-      const data=parseThreeHourForecast(html);
-      content.innerHTML=renderThreeHourDetail(data);
-      setDetailStatus("3 小時預報");
-    }
-
-    if(currentMode==="1hour"){
-      const data=parseOneHourForecast(html);
-      content.innerHTML=renderOneHourDetail(data);
-      setDetailStatus("1 小時預報 · 最多顯示今天、明天及後天");
-    }
-
   }catch(error){
     console.error(error);
     content.innerHTML=`<div class="error">載入失敗：${escapeHTML(error.message)}</div>`;
-    setDetailStatus("無法取得預報資料");
   }
 }
 
-/* =========================
-   14. 城市管理
-========================= */
+/* =====================================
+   13. 載入城市 10 日資料
+===================================== */
 
-function openManageModal(){
-  renderManageCityList();
+async function loadCity(city,force=false){
+  const html=await fetchHTML(city.url,force);
+  const days=parseTenDays(html);
+
+  if(!days.length){
+    throw new Error("找不到 dl.forecast10days-list，或頁面內容不完整");
+  }
+
+  weatherData[city.name]={
+    tenDays:days,
+    loadedAt:Date.now()
+  };
+
+  return days;
+}
+
+async function loadAllCities(force=false){
+  setStatus("正在載入城市資料…");
+
+  const available=cities.filter(city=>city.url);
+  let success=0;
+  let failed=0;
+
+  for(const city of available){
+    try{
+      await loadCity(city,force);
+      success++;
+    }catch(error){
+      failed++;
+      console.error(city.name,error);
+    }
+
+    setStatus(`已完成 ${success+failed}/${available.length}`);
+    renderHome();
+  }
+
+  renderHome();
+  setStatus(`完成：成功 ${success} 個，失敗 ${failed} 個；未設定網址的城市略過。`);
+}
+
+/* =====================================
+   14. 城市管理
+===================================== */
+
+function openModal(){
+  renderManageList();
   $("#cityModal").style.display="flex";
 }
 
-function closeManageModal(){
+function closeModal(){
   $("#cityModal").style.display="none";
 }
 
-function renderManageCityList(){
+function renderManageList(){
   $("#manageCityList").innerHTML=cities.map((city,index)=>
     `<span class="city-chip">
       ${escapeHTML(city.name)}
-      <button data-remove-city="${index}" title="刪除">×</button>
+      <button data-remove="${index}">×</button>
     </span>`
   ).join("");
 }
@@ -1185,16 +1229,16 @@ function addCity(){
   if(url){
     try{
       const parsed=new URL(url);
-      if(parsed.hostname!=="tenki.jp"&&!parsed.hostname.endsWith(".tenki.jp")){
-        alert("網址必須是 tenki.jp 網域");
+      if(!parsed.hostname.endsWith("tenki.jp")){
+        alert("網址必須來自 tenki.jp");
         return;
       }
       if(!parsed.pathname.endsWith("10days.html")){
-        alert("請填入 10 日預報頁面的網址");
+        alert("請輸入 10 日預報網址");
         return;
       }
     }catch(e){
-      alert("請輸入有效網址");
+      alert("網址格式錯誤");
       return;
     }
   }
@@ -1206,92 +1250,108 @@ function addCity(){
 
   cities.push({name,url});
   saveCities();
-  renderManageCityList();
+  renderManageList();
   renderHome();
 
   $("#newCityName").value="";
   $("#newCityUrl").value="";
 }
 
-/* =========================
-   15. 事件綁定
-========================= */
-
-$("#refreshBtn").addEventListener("click",async()=>{
-  await loadAllCities(true);
-});
-
-$("#manageBtn").addEventListener("click",openManageModal);
-$("#closeModalBtn").addEventListener("click",closeManageModal);
-$("#addCityBtn").addEventListener("click",addCity);
-
-$("#backBtn").addEventListener("click",()=>{
-  showHome();
-});
-
-$("#sortSelect").addEventListener("change",renderHome);
+/* =====================================
+   15. 事件
+===================================== */
 
 $("#compareBody").addEventListener("click",event=>{
-  const target=event.target.closest("[data-city]");
-  if(!target)return;
+  const row=event.target.closest(".city-row");
+  if(!row)return;
 
-  const city=cities.find(item=>item.name===target.dataset.city);
-  if(city)openCity(city);
+  const name=row.dataset.city;
+
+  if(expandedCity===name){
+    expandedCity=null;
+  }else{
+    expandedCity=name;
+    if(!detailModes[name])detailModes[name]="10days";
+  }
+
+  renderHome();
 });
 
-$("#manageCityList").addEventListener("click",event=>{
-  const button=event.target.closest("[data-remove-city]");
+$("#compareBody").addEventListener("click",event=>{
+  const button=event.target.closest(".mode-tabs button");
   if(!button)return;
 
-  const index=Number(button.dataset.removeCity);
-  const city=cities[index];
+  event.stopPropagation();
 
+  const expandedRow=button.closest(".expanded-row");
+  if(!expandedRow)return;
+
+  const cityName=expandedCity;
+  const mode=button.dataset.mode;
+
+  detailModes[cityName]=mode;
+
+  const tabs=expandedRow.querySelectorAll(".mode-tabs button");
+  tabs.forEach(tab=>tab.classList.toggle("active",tab===button));
+
+  const content=expandedRow.querySelector("#inlineContent");
+
+  if(mode==="10days"){
+    content.innerHTML=renderTenDayCards(cityDays(
+      cities.find(city=>city.name===cityName)
+    ));
+  }else{
+    loadInlineMode(cityName,mode);
+  }
+});
+
+$("#refreshBtn").addEventListener("click",()=>loadAllCities(true));
+$("#manageBtn").addEventListener("click",openModal);
+$("#closeModalBtn").addEventListener("click",closeModal);
+$("#addCityBtn").addEventListener("click",addCity);
+$("#sortSelect").addEventListener("change",renderHome);
+
+$("#manageCityList").addEventListener("click",event=>{
+  const button=event.target.closest("[data-remove]");
+  if(!button)return;
+
+  const index=Number(button.dataset.remove);
+  const city=cities[index];
   if(!city)return;
+
   if(!confirm(`確定刪除「${city.name}」？`))return;
 
   cities.splice(index,1);
   saveCities();
-  renderManageCityList();
+
+  if(expandedCity===city.name)expandedCity=null;
+
+  renderManageList();
   renderHome();
 });
 
-document.querySelector(".mode-tabs").addEventListener("click",async event=>{
-  const button=event.target.closest("button[data-mode]");
-  if(!button)return;
-
-  currentMode=button.dataset.mode;
-  expandedDayIndex=-1;
-
-  document.querySelectorAll(".mode-tabs button").forEach(item=>{
-    item.classList.toggle("active",item===button);
-  });
-
-  await renderCurrentMode();
-});
-
-$("#detailContent").addEventListener("click",event=>{
-  const card=event.target.closest(".day-card");
-  if(!card)return;
-
-  const index=Number(card.dataset.dayIndex);
-
-  expandedDayIndex=expandedDayIndex===index?-1:index;
-
-  document.querySelectorAll(".day-card").forEach(item=>{
-    item.classList.toggle(
-      "expanded",
-      Number(item.dataset.dayIndex)===expandedDayIndex
-    );
-  });
-});
-
 $("#cityModal").addEventListener("click",event=>{
-  if(event.target===$("#cityModal"))closeManageModal();
+  if(event.target===$("#cityModal"))closeModal();
 });
 
-/* =========================
+window.addEventListener("resize",()=>{
+  if(!expandedCity)return;
+  const mode=detailModes[expandedCity];
+  if(mode==="3hours"||mode==="1hour"){
+    const canvases=document.querySelectorAll(".chart-grid");
+    canvases.forEach(container=>{
+      const temp=container.querySelector(".temperature-chart");
+      const rain=container.querySelector(".precipitation-chart");
+      if(temp&&rain){
+        // 重新以原有畫布尺寸繪製的工作交由下一次模式載入
+      }
+    });
+  }
+});
+
+/* =====================================
    16. 初始化
-========================= */
+===================================== */
 
 renderHome();
 loadAllCities(false);
