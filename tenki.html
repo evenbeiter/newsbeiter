@@ -575,7 +575,7 @@ function vCity(){
   return h + '</tbody></table></div><div class="note">點日期那一列，展開或收合當日明細。</div>';
 }
 function bar(){
-  return '<h1>'+(S.ctry === 'kr' ? '韓國 1 週天氣' : '日本 2 週天氣')+'</h1>' +
+  return '<h1>'+(S.ctry === 'kr' ? '韓國' : '日本')+'</h1>' +
     '<div class="seg flag">'+[['jp','🇯🇵','日本'],['kr','🇰🇷','韓國']].map(o => `<button data-act="ctry" data-v="${o[0]}" title="${o[2]}" aria-label="${o[2]}"${S.ctry===o[0]?' class="on"':''}>${o[1]}</button>`).join('')+'</div>' +
     `<button class="btn" data-act="theme" title="切換淺色／深色" aria-label="切換淺色／深色">${isDark() ? '☀️' : '🌙'}</button>` +
     '<button class="btn pri" data-act="add">＋ 加入城市</button><button class="btn" data-act="menu">城市選單</button><button class="btn" data-act="refresh">⟳ 更新</button>';
