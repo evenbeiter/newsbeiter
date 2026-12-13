@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>旅行天氣</title>
+<title>日本・韓國天氣比較</title>
 <style>
 :root{--bg:rgb(246,246,248);--fg:rgb(29,29,33);--mu:rgb(112,112,122);--bd:rgb(224,224,230);--cd:rgb(255,255,255);--hd:rgb(238,238,243);--ac:rgb(37,99,235);--hi:rgb(214,40,40);--lo:rgb(37,99,235);color-scheme:light}
 @media (prefers-color-scheme:dark){:root:not([data-theme]){--bg:rgb(20,20,23);--fg:rgb(232,232,236);--mu:rgb(150,150,162);--bd:rgb(50,50,58);--cd:rgb(30,30,35);--hd:rgb(40,40,47);--ac:rgb(96,150,255);--hi:rgb(255,110,110);--lo:rgb(110,170,255);color-scheme:dark}}
@@ -29,7 +29,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 14px 0}
 table{border-collapse:separate;border-spacing:0}
 .t>thead>tr>th{position:sticky;top:0;z-index:3;background:var(--hd);padding:6px 8px;border-bottom:1px solid var(--bd);text-align:center;font-weight:400;white-space:nowrap}
 .t>tbody>tr>th,.t>tbody>tr>td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:center;font-weight:400;white-space:nowrap;vertical-align:middle}
-.t th.city{position:sticky;left:0;z-index:2;background:var(--cd);text-align:left;border-right:1px solid var(--bd)} /*min-width:96px;*/
+.t th.city{position:sticky;left:0;z-index:2;background:var(--cd);text-align:left;min-width:96px;border-right:1px solid var(--bd)}
 .t>thead>tr>th.city{z-index:4;background:var(--hd)}
 .t .sun{color:var(--hi)}.t .sat{color:var(--lo)}
 .row{cursor:pointer}
@@ -113,33 +113,12 @@ table{border-collapse:separate;border-spacing:0}
 .ap span{font-size:11px;display:inline-flex;align-items:center;gap:1px}
 .lh{margin-top:2px;font-size:12px}
 .kt>tbody>tr>td{padding:5px 2px;overflow:hidden}
+.kc{display:grid;grid-template-columns:1fr 1fr;column-gap:2px;row-gap:1px;justify-items:center;align-items:center;min-width:72px}
+.kc .kh{font-size:10px;color:var(--mu)}
+.kc .kp{font-size:11px;color:var(--mu)}
+.kc .kt2{grid-column:1/-1;margin-top:2px;font-size:12px;white-space:nowrap}
+.c.k{min-width:76px}
 .kt>thead>tr>th{font-size:11px;overflow-wrap:anywhere}
-
-.period,
-.weather,
-.prob {
-  display: grid;
-  grid-template-columns: 40% 40%;
-justify-content: center;
-  text-align: center;
-}
-
-.period {
-  font-size: 11px;
-}
-
-.weather {
-  font-weight: bold;
-}
-
-.prob {
-  font-weight: bold;
-}
-
-.lh {
-  margin-top: 3px;
-}
-
 </style>
 </head>
 <body>
@@ -152,9 +131,9 @@ justify-content: center;
    寫法 2：只填端點，程式會自動加上 ?url=<編碼後的目標網址>
    若 API 需要驗證，可在 API_HEADERS 填入，例如 {Authorization:'Bearer xxx'}
    注意：韓國資料取自 Naver 原始 HTML 內 script 的 blockApiResult（不需執行 JS）。 */
-const API_URL = 'https://newsbeiter.onrender.com/api/fetch?url={url}';
+const API_URL = '';
 const API_HEADERS = {};
-const CACHE_MIN = 0;   /* 快取分鐘數；按「更新」會略過快取 */
+const CACHE_MIN = 30;   /* 快取分鐘數；按「更新」會略過快取 */
 const SITE = 'https://tenki.jp';
 const NAVER = 'https://weather.naver.com/compare/';
 /* ================================================================= */
@@ -163,8 +142,8 @@ const KEY = 'tkw.v1', CK = 'tkw.c2.';
 /* [名稱, 代碼/路徑, 預設勾選, 國家]：日本代碼是 tenki 路徑，韓國代碼是 Naver 的數字 */
 const PRE = [
   ['京都','6/29/6110/26100',1],['大阪','6/30/6200/27100',1],['神戶','6/31/6310/28100',1],['神戶灘區','6/31/6310/28102',1],
-  ['關西機場','6/30/6200/27213',1],['東京','3/16/4410/13101',0],['橫濱','3/17/4610/14100',0],['鎌倉','3/17/4610/14204',0],
-  ['江之島','3/17/4610/14205',0],['博多','9/43/8210/40132',0],['熊本','9/46/8610/43100',0],['岡山','7/36/6610/33100',0],
+  ['關西機場','6/30/6200/27213',1],['東京','3/16/4410/13101',1],['橫濱','3/17/4610/14100',1],['鎌倉','3/17/4610/14204',1],
+  ['江之島','3/17/4610/14205',1],['博多','9/43/8210/40132',1],['熊本','9/46/8610/43100',1],['岡山','7/36/6610/33100',1],
   ['奈良','6/32/6410/29201',0],['大津','6/28/6010/25201',0],['和歌山','6/33/6510/30201',0],['福岡','9/43/8210/40130',0],
   ['廣島','7/37/6710/34100',0],['名古屋','5/26/5110/23100',0],['札幌','1/2/1400/1100',0],['仙台','2/7/3410/4100',0],
   ['長崎','9/45/8410/42201',0],['那霸','10/50/9110/47201',0],
@@ -384,7 +363,6 @@ function krWeekly(v){
   let pub = ''; L.forEach(s => { if(!pub) pub = fmtT(s.a[0].fcastYmdt); });
   return {k:{src:L.map(s => s.n), days:ds.map(dayLbl), cells}, pub};
 }
-
 function parseKr(text){
   const h = krHourly(grab(text, 'domesticHourlyListMap')), w = krWeekly(grab(text, 'domesticWeeklyListMap'));
   return {kh:h && h.k, kw:w && w.k, pubH:h ? h.pub : '', pubW:w ? w.pub : ''};
@@ -443,47 +421,17 @@ function cell(d){
   if(!d) return '<td class="c"></td>';
   return `<td class="c" style="background:${rain(d.pop)}" title="${esc(d.wx)}">${img(d.ic,d.wx,30)}<div><span class="hi">${esc(d.hi)}</span>/<span class="lo">${esc(d.lo)}</span></div><div class="pp">${esc(d.pop)}${PC}</div></td>`;
 }
-// function kcellHtml(x){
-//   if(!x) return '—';
-//   const part = a => a ? `<span>${wxi(a.wx)}${esc(String(a.p || '').replace('%',''))}</span>` : '';
-//   return `<div class="ap">${part(x.am)}${part(x.pm)}</div><div class="lh"><span class="hi">${esc(num(x.hi))}</span>/<span class="lo">${esc(num(x.lo))}</span></div>`;
-// }
-
-
 function kcellHtml(x){
   if(!x) return '—';
-
-  const part = a => a ? {
-    wx: wxi(a.wx),
-    p: esc(String(a.p || ''))
-  } : {
-    wx: '',
-    p: ''
-  };
-
-  const am = part(x.am);
-  const pm = part(x.pm);
-
-  return `
-    <div class="period">
-      <span>오전</span>
-      <span>오후</span>
-    </div>
-    <div class="weather">
-      <span>${am.wx}</span>
-      <span>${pm.wx}</span>
-    </div>
-    <div class="prob">
-      <strong>${am.p}</strong>
-      <strong>${pm.p}</strong>
-    </div>
-    <div class="lh">
-      <span class="hi">${esc(num(x.hi))}</span>/<span class="lo">${esc(num(x.lo))}</span>
-    </div>
-  `;
+  const w = a => a ? wxi(a.wx) : '';
+  const p = a => a && a.p ? esc(a.p) : '';
+  return `<div class="kc">
+    <span class="kh">午前</span><span class="kh">午後</span>
+    <span>${w(x.am)}</span><span>${w(x.pm)}</span>
+    <span class="kp">${p(x.am)}</span><span class="kp">${p(x.pm)}</span>
+    <span class="kt2"><span class="hi">${esc(num(x.hi))}</span>/<span class="lo">${esc(num(x.lo))}</span></span>
+  </div>`;
 }
-
-
 function kcell(r, i){
   const x = r.kw && r.kw.cells[0] && r.kw.cells[0][i];
   if(!x) return '<td class="c k"></td>';
@@ -494,7 +442,7 @@ const status = (r, pub) => {
   if(r.st === 3) return '載入失敗';
   if(r.st !== 2) return '載入中…';
   const t = pub != null ? pub : r.pub;
-  return (t ? esc(t) : '已載入')+(r.cached ? '（快取）' : '');
+  return (t ? (r.kr ? '更新 ' : '發表 ')+esc(t) : '已載入')+(r.cached ? '（快取）' : '');
 };
 
 function vCmp(){
@@ -619,7 +567,7 @@ function vCity(){
   return h + '</tbody></table></div><div class="note">點日期那一列，展開或收合當日明細。</div>';
 }
 function bar(){
-  return '<h1>'+(S.ctry === 'kr' ? '韓國' : '日本')+'</h1>' +
+  return '<h1>'+(S.ctry === 'kr' ? '韓國 1 週天氣比較' : '日本 2 週天氣比較')+'</h1>' +
     '<div class="seg flag">'+[['jp','🇯🇵','日本'],['kr','🇰🇷','韓國']].map(o => `<button data-act="ctry" data-v="${o[0]}" title="${o[2]}" aria-label="${o[2]}"${S.ctry===o[0]?' class="on"':''}>${o[1]}</button>`).join('')+'</div>' +
     `<button class="btn" data-act="theme" title="切換淺色／深色" aria-label="切換淺色／深色">${isDark() ? '☀️' : '🌙'}</button>` +
     '<button class="btn pri" data-act="add">＋ 加入城市</button><button class="btn" data-act="menu">城市選單</button><button class="btn" data-act="refresh">⟳ 更新</button>';
