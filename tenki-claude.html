@@ -29,7 +29,7 @@ main{flex:1;min-height:0;display:flex;flex-direction:column;padding:12px 14px 0}
 table{border-collapse:separate;border-spacing:0}
 .t>thead>tr>th{position:sticky;top:0;z-index:3;background:var(--hd);padding:6px 8px;border-bottom:1px solid var(--bd);text-align:center;font-weight:400;white-space:nowrap}
 .t>tbody>tr>th,.t>tbody>tr>td{padding:6px 8px;border-bottom:1px solid var(--bd);text-align:center;font-weight:400;white-space:nowrap;vertical-align:middle}
-.t th.city{position:sticky;left:0;z-index:2;background:var(--cd);text-align:left;min-width:96px;border-right:1px solid var(--bd)}
+.t th.city{position:sticky;left:0;z-index:2;background:var(--cd);text-align:left;border-right:1px solid var(--bd)}
 .t>thead>tr>th.city{z-index:4;background:var(--hd)}
 .t .sun{color:var(--hi)}.t .sat{color:var(--lo)}
 .row{cursor:pointer}
@@ -113,6 +113,10 @@ table{border-collapse:separate;border-spacing:0}
 .ap span{font-size:11px;display:inline-flex;align-items:center;gap:1px}
 .lh{margin-top:2px;font-size:12px}
 .kt>tbody>tr>td{padding:5px 2px;overflow:hidden}
+/* 來源之間的直格線（每個 td 左邊一條，標題列也一起） */
+.kt>tbody>tr>td,.kt>thead>tr>th:not(.dc){border-left:1px solid var(--bd)}
+/* 上午／下午靠近：兩欄改成依內容寬度、整組置中，間距縮小 */
+.kc{grid-template-columns:auto auto;justify-content:center;column-gap:10px}
 .kc{display:grid;grid-template-columns:1fr 1fr;column-gap:2px;row-gap:1px;justify-items:center;align-items:center;min-width:72px}
 .kc .kh{font-size:10px;color:var(--mu)}
 .kc .kp{font-size:11px;color:var(--mu)}
@@ -520,7 +524,11 @@ function vKrW(r){
   const k = r.kw; if(!k) return '<div class="err">找不到週預報資料（domesticWeeklyListMap）</div>';
   let h = krHead('日付', k);
   k.days.forEach((d,i) => {
-    h += `<tr><th class="dc ${wcls(d)}"><b>${esc(d.ml)}</b><div class="sm">(${esc(d.wd)})</div></th>`+k.src.map((s,si) => `<td>${kcellHtml(k.cells[si] && k.cells[si][i])}</td>`).join('')+'</tr>';
+    h += `<tr><th class="dc ${wcls(d)}"><b>${esc(d.ml)}</b><div class="sm">(${esc(d.wd)})</div></th>`+k.src.map((s,si) => {
+  const x = k.cells[si] && k.cells[si][i];
+  const mp = x ? Math.max(parseFloat(x.am && x.am.p) || 0, parseFloat(x.pm && x.pm.p) || 0) : 0;
+  return `<td style="background:${rain(mp)}">${kcellHtml(x)}</td>`;
+}).join('')+'</tr>';
   });
   return h + '</tbody></table></div><div class="note">每格：上排＝上午／下午的天氣與降雨機率(%)，下排＝最高／最低溫。資料來源：Naver 날씨 비교（'+k.src.length+' 個來源）。</div>';
 }
@@ -535,7 +543,7 @@ function vKrH(r){
       h += `<tr><th class="dc">${c.hour != null ? String(c.hour).padStart(2,'0')+'時' : esc(c.lbl)}</th>`+k.src.map((s,si) => {
         const x = k.cells[si] && k.cells[si][j];
         if(!x || (!x.wx && !x.t && !x.p)) return '<td>—</td>';
-        return `<td style="background:${heat(parseFloat(x.t))}">${wxi(x.wx, c.hour != null && (c.hour >= 18 || c.hour < 6))}<b>${esc(num(x.t))}</b><div class="sm">${esc(x.p)}</div></td>`;
+        return `<td style="background:${rain(parseFloat(x.p) || 0)}">${wxi(x.wx, c.hour != null && (c.hour >= 18 || c.hour < 6))}<b>${esc(num(x.t))}</b><div class="sm">${esc(x.p)}</div></td>`;
       }).join('')+'</tr>';
     });
   });
