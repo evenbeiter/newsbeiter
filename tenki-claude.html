@@ -112,7 +112,8 @@ table{border-collapse:separate;border-spacing:0}
 .ap{display:flex;justify-content:center;gap:6px;white-space:nowrap}
 .ap span{font-size:11px;display:inline-flex;align-items:center;gap:1px}
 .lh{margin-top:2px;font-size:12px}
-.kt>tbody>tr>td{padding:5px 2px}
+.kt>tbody>tr>td{padding:5px 2px;overflow:hidden}
+.kt>thead>tr>th{font-size:11px;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -124,20 +125,20 @@ table{border-collapse:separate;border-spacing:0}
    寫法 1：含 {url} 佔位符，例如 'https://your-api.example.com/fetch?url={url}'
    寫法 2：只填端點，程式會自動加上 ?url=<編碼後的目標網址>
    若 API 需要驗證，可在 API_HEADERS 填入，例如 {Authorization:'Bearer xxx'}
-   注意：Naver 的表格若由 JavaScript 產生，API 需回傳「執行完 JS 後」的網頁內容。 */
+   注意：韓國資料取自 Naver 原始 HTML 內 script 的 blockApiResult（不需執行 JS）。 */
 const API_URL = 'https://newsbeiter.onrender.com/api/fetch?url={url}';
 const API_HEADERS = {};
-const CACHE_MIN = 0;   /* 快取分鐘數；按「更新」會略過快取 */
+const CACHE_MIN = 30;   /* 快取分鐘數；按「更新」會略過快取 */
 const SITE = 'https://tenki.jp';
 const NAVER = 'https://weather.naver.com/compare/';
 /* ================================================================= */
 
-const KEY = 'tkw.v1', CK = 'tkw.cache.';
+const KEY = 'tkw.v1', CK = 'tkw.c2.';
 /* [名稱, 代碼/路徑, 預設勾選, 國家]：日本代碼是 tenki 路徑，韓國代碼是 Naver 的數字 */
 const PRE = [
   ['京都','6/29/6110/26100',1],['大阪','6/30/6200/27100',1],['神戶','6/31/6310/28100',1],['神戶灘區','6/31/6310/28102',1],
-  ['關西機場','6/30/6200/27213',1],['東京','3/16/4410/13101',1],['橫濱','3/17/4610/14100',0],['鎌倉','3/17/4610/14204',0],
-  ['江之島','3/17/4610/14205',0],['博多','9/43/8210/40132',0],['熊本','9/46/8610/43100',0],['岡山','7/36/6610/33100',0],
+  ['關西機場','6/30/6200/27213',1],['東京','3/16/4410/13101',1],['橫濱','3/17/4610/14100',1],['鎌倉','3/17/4610/14204',1],
+  ['江之島','3/17/4610/14205',1],['博多','9/43/8210/40132',1],['熊本','9/46/8610/43100',1],['岡山','7/36/6610/33100',1],
   ['奈良','6/32/6410/29201',0],['大津','6/28/6010/25201',0],['和歌山','6/33/6510/30201',0],['福岡','9/43/8210/40130',0],
   ['廣島','7/37/6710/34100',0],['名古屋','5/26/5110/23100',0],['札幌','1/2/1400/1100',0],['仙台','2/7/3410/4100',0],
   ['長崎','9/45/8410/42201',0],['那霸','10/50/9110/47201',0],
@@ -261,9 +262,10 @@ function fixDates(days){
   days.forEach((d,i) => { const x = new Date(base); x.setDate(base.getDate()+i); d.ml = (x.getMonth()+1)+'/'+x.getDate(); });
 }
 
-/* ---------- 解析：韓國 Naver（table.comparison_table） ---------- */
-const KRSRC = {'기상청':'氣象廳','케이웨더':'K-Weather','아큐웨더':'AccuWeather','웨더채널':'Weather Channel'};
-const krSrc = s => KRSRC[s] || s;
+/* ---------- 解析：韓國 Naver（頁面 script 內的 blockApiResult JSON） ---------- */
+const KORD = ['KMA','ACCUWEATHER','TWC','WEATHERNEWS'];
+const KSN = {KMA:'氣象廳',ACCUWEATHER:'AccuWeather',TWC:'TWC',WEATHERNEWS:'Weathernews'};
+const krSrc = s => { const u = String(s).toUpperCase(), k = KORD.find(o => u.includes(o)); return k ? KSN[k] : s; };
 function krWx(txt, night){
   const t = String(txt || '').trim();
   if(!t) return ['·',''];
@@ -281,84 +283,84 @@ function krWx(txt, night){
   return ['·', t];
 }
 const wxi = (w, night) => { const z = krWx(w, night); return `<span class="ei" title="${esc(z[1] || w)}">${z[0]}</span>`; };
-function mdw(m, d){
-  const n = new Date(); let y = n.getFullYear(); const dm = m-(n.getMonth()+1);
-  if(dm < -6) y++; else if(dm > 6) y--;
+function mdw(m, d, y0){
+  const n = new Date(); let y = y0 || n.getFullYear();
+  if(!y0){ const dm = m-(n.getMonth()+1); if(dm < -6) y++; else if(dm > 6) y--; }
   return {ml:m+'/'+d, wd:'日月火水木金土'[new Date(y, m-1, d).getDay()]};
 }
-function krDayLbl(lbl){
-  const m = lbl.match(/(\d{1,2})\.\s*(\d{1,2})/);
-  const pre = lbl.includes('오늘') ? '今日 ' : lbl.includes('내일') ? '明日 ' : lbl.includes('모레') ? '明後日 ' : '';
-  if(!m) return pre ? pre.trim() : lbl;
-  const o = mdw(+m[1], +m[2]); return pre+o.ml+' ('+o.wd+')';
+/* 從整頁文字中取出 "key": {...} 或 [...] 的 JSON（字串感知的括號配對） */
+function balanced(t, i){
+  let d = 0, q = false, e = false;
+  for(let j=i; j<t.length; j++){
+    const c = t[j];
+    if(q){ if(e) e = false; else if(c === '\\') e = true; else if(c === '"') q = false; continue; }
+    if(c === '"') q = true;
+    else if(c === '{' || c === '[') d++;
+    else if(c === '}' || c === ']'){ d--; if(!d) return t.slice(i, j+1); }
+  }
+  return null;
 }
-function krCell(td){
-  const ic = td.querySelector('.ico');
-  return {wx: ic ? (ic.getAttribute('data-txt') || tx(ic)) : '', t: tx(td.querySelector('.temperature')), p: tx(td.querySelector('.text_rainfall'))};
-}
-function krWcell(td){
-  const bl = [...td.querySelectorAll('.inner_weather')].filter(x => x.querySelector('.ico'));
-  const part = b => { if(!b) return null; const ic = b.querySelector('.ico'); return {wx: ic.getAttribute('data-txt') || tx(ic), p: tx(b.querySelector('.text_rainfall'))}; };
-  const lo = td.querySelector('.temperature.lowest'), hi = [...td.querySelectorAll('.temperature')].find(e => !e.classList.contains('lowest'));
-  return {am:part(bl[0]), pm:part(bl[1]), lo:tx(lo), hi:tx(hi)};
-}
-function krRows(tb, fn){
-  const src = [], cells = [];
-  tb.querySelectorAll('tr').forEach(tr => {
-    const th = [...tr.children].find(e => e.tagName === 'TH'), tds = [...tr.children].filter(e => e.tagName === 'TD');
-    if(!th || !tds.length) return;
-    src.push(tx(th.querySelector('.blind')) || tx(th)); cells.push(tds.map(fn));
-  });
-  return {src, cells};
-}
-function krHourly(tb){
-  const hr = tb.querySelector('tr._cnCompareTime'); if(!hr) return null;
-  const heads = [...hr.children].filter(e => e.tagName === 'TH').slice(1);
-  const cols = heads.map(th => {
-    const lbl = tx(th), hm = lbl.match(/(오전|오후)?\s*(\d{1,2})\s*시/), dm = lbl.match(/(\d{1,2})\.\s*(\d{1,2})\./);
-    let hour = null;
-    if(hm){ hour = +hm[2]; if(hm[1] === '오후' && hour < 12) hour += 12; if(hm[1] === '오전' && hour === 12) hour = 0; }
-    else{ const m2 = lbl.match(/(\d{1,2}):\d{2}/); if(m2) hour = +m2[1]; else if(/^\d{1,2}$/.test(lbl)) hour = +lbl; }
-    return {lbl, hour, md: dm ? [+dm[1], +dm[2]] : null, day:0};
-  });
-  /* 日期分組：優先用表頭中帶 colspan 的日期列；沒有就依日期文字或小時數回繞來判斷 */
-  let spans = null;
-  tb.querySelectorAll('tr').forEach(tr => {
-    if(spans || tr === hr || tr.querySelector('td')) return;
-    const sp = [...tr.children].filter(e => e.tagName === 'TH').slice(1).map(th => ({lbl:tx(th), n:+th.getAttribute('colspan') || 1}));
-    if(sp.length > 1 && sp.reduce((a,x) => a+x.n, 0) === cols.length) spans = sp;
-  });
-  const days = [];
-  if(spans){
-    let j = 0; spans.forEach((s,di) => { for(let k=0;k<s.n;k++) cols[j++].day = di; days.push({lbl:krDayLbl(s.lbl)}); });
-  }else{
-    let day = 0, ph = null, pm = null;
-    cols.forEach(c => {
-      const nd = (c.md && pm) ? (c.md[0] !== pm[0] || c.md[1] !== pm[1]) : (c.hour != null && ph != null && c.hour <= ph);
-      if(nd) day++;
-      c.day = day; if(c.md) pm = c.md; if(c.hour != null) ph = c.hour;
-    });
-    for(let di=0; di<=day; di++){
-      const f = cols.find(c => c.day === di && c.md), pre = ['今日 ','明日 ','明後日 '][di] || '';
-      days.push({lbl: f ? pre+mdw(f.md[0], f.md[1]).ml+' ('+mdw(f.md[0], f.md[1]).wd+')' : (pre ? pre.trim() : '第'+(di+1)+'天')});
+function grab(t, key){
+  for(const src of [t, t.replace(/\\"/g, '"')]){
+    let from = 0;
+    for(;;){
+      const i = src.indexOf(key, from); if(i < 0) break;
+      let j = i+key.length; while(j < src.length && /["'\s:=]/.test(src[j])) j++;
+      if(src[j] === '{' || src[j] === '['){
+        const b = balanced(src, j);
+        if(b){ try{ const v = JSON.parse(b); if(v && typeof v === 'object') return v; }catch(e){} }
+      }
+      from = i+1;
     }
   }
-  const o = krRows(tb, krCell);
-  return o.src.length ? {src:o.src, cols, days, cells:o.cells} : null;
+  return null;
 }
-function krWeekly(tb){
-  const hr = tb.querySelector('tr._cnCompareDay'); if(!hr) return null;
-  const days = [...hr.children].filter(e => e.tagName === 'TH').slice(1).map(th => {
-    const lbl = tx(th), m = lbl.match(/(\d{1,2})\.\s*(\d{1,2})/), o = m ? mdw(+m[1], +m[2]) : {ml:lbl, wd:''};
-    return {lbl:krDayLbl(lbl), ml:o.ml, wd:o.wd};
-  });
-  const o = krRows(tb, krWcell);
-  return o.src.length ? {src:o.src, days, cells:o.cells} : null;
+/* 轉成 [{n:來源代碼, a:[預報…]}]，依 KMA, ACCUWEATHER, TWC, WEATHERNEWS 排序 */
+function srcList(v){
+  let ent = [];
+  if(Array.isArray(v)){
+    if(v.length && Array.isArray(v[0])) ent = v.map((a,i) => [KORD[i] || '#'+(i+1), a]);
+    else if(v.length){
+      const f = Object.keys(v[0]).find(k => /provider|source|vendor|^cp|org|company/i.test(k) && typeof v[0][k] === 'string'), g = {};
+      v.forEach(x => { const k = f ? String(x[f]) : 'KMA'; (g[k] = g[k] || []).push(x); });
+      ent = Object.entries(g);
+    }
+  }else if(v && typeof v === 'object'){
+    ent = Object.entries(v).map(([k,a]) => [k, Array.isArray(a) ? a : (a && typeof a === 'object' ? (Object.values(a).find(Array.isArray) || []) : [])]);
+  }
+  const ix = n => { const k = KORD.findIndex(o => String(n).toUpperCase().includes(o)); return k < 0 ? 99 : k; };
+  return ent.filter(e => e[1].length).sort((x,y) => ix(x[0])-ix(y[0])).map(e => ({n:e[0], a:e[1]}));
 }
-function parseKr(d){
-  const tbs = d.querySelectorAll('table.comparison_table');
-  return {kh: tbs[0] ? krHourly(tbs[0]) : null, kw: tbs[1] ? krWeekly(tbs[1]) : null,
-    pubH: tx(d.querySelector('.update._cnCompareHourlyFcastUpdate')), pubW: tx(d.querySelector('.update._cnCompareWeeklyFcastUpdate'))};
+const ymdOf = x => String(x.aplYmd || String(x.aplYmdt || '').slice(0,8));
+function dayLbl(ymd){
+  const y = +ymd.slice(0,4), m = +ymd.slice(4,6), d = +ymd.slice(6,8), o = mdw(m, d, y);
+  const t = new Date(); t.setHours(0,0,0,0);
+  const df = Math.round((new Date(y, m-1, d)-t)/864e5), pre = df === 0 ? '今日 ' : df === 1 ? '明日 ' : df === 2 ? '明後日 ' : '';
+  return {lbl: pre+o.ml+' ('+o.wd+')', ml:o.ml, wd:o.wd};
+}
+const fmtT = s => { const m = String(s || '').match(/^\d{4}(\d{2})(\d{2})(\d{2})(\d{2})/); return m ? m[1]+'.'+m[2]+' '+m[3]+':'+m[4] : ''; };
+function krHourly(v){
+  const L = srcList(v); if(!L.length) return null;
+  const maps = L.map(s => { const m = {}; s.a.forEach(x => { const k = String(x.aplYmdt || (ymdOf(x)+String(x.aplTm).padStart(2,'0'))); m[k] = x; }); return m; });
+  const keys = [...new Set(maps.flatMap(m => Object.keys(m)))].sort();
+  const ds = [...new Set(keys.map(k => k.slice(0,8)))];
+  const cols = keys.map(k => ({lbl:k, hour:+k.slice(8,10), day:ds.indexOf(k.slice(0,8))}));
+  const cells = maps.map(m => keys.map(k => { const x = m[k]; return x ? {wx:x.wetrTxt, t:x.tmpr == null ? '' : String(x.tmpr), p:x.rainProb == null ? '' : x.rainProb+'%'} : null; }));
+  let pub = ''; L.forEach(s => { if(!pub) pub = fmtT(s.a[0].fcastYmdt); });
+  return {k:{src:L.map(s => s.n), cols, days:ds.map(d => ({lbl:dayLbl(d).lbl})), cells}, pub};
+}
+function krWeekly(v){
+  const L = srcList(v); if(!L.length) return null;
+  const maps = L.map(s => { const m = {}; s.a.forEach(x => { m[ymdOf(x)] = x; }); return m; });
+  const ds = [...new Set(maps.flatMap(m => Object.keys(m)))].sort();
+  const part = (w,p) => ({wx:w, p:p == null ? '' : p+'%'});
+  const cells = maps.map(m => ds.map(d => { const x = m[d]; return x ? {am:part(x.amWetrTxt, x.amRainProb), pm:part(x.pmWetrTxt, x.pmRainProb), lo:x.minTmpr == null ? '' : String(x.minTmpr), hi:x.maxTmpr == null ? '' : String(x.maxTmpr)} : null; }));
+  let pub = ''; L.forEach(s => { if(!pub) pub = fmtT(s.a[0].fcastYmdt); });
+  return {k:{src:L.map(s => s.n), days:ds.map(dayLbl), cells}, pub};
+}
+function parseKr(text){
+  const h = krHourly(grab(text, 'domesticHourlyListMap')), w = krWeekly(grab(text, 'domesticWeeklyListMap'));
+  return {kh:h && h.k, kw:w && w.k, pubH:h ? h.pub : '', pubW:w ? w.pub : ''};
 }
 
 /* ---------- 載入（含快取與併發上限） ---------- */
@@ -381,8 +383,8 @@ async function job(p){
   try{
     let data;
     if(kr){
-      const o = parseKr(doc(await fetchPage(NAVER+bp)));
-      if(!o.kh && !o.kw) throw new Error('找不到 table.comparison_table（API 需回傳完整、已渲染的網頁內容）');
+      const o = parseKr(await fetchPage(NAVER+bp));
+      if(!o.kh && !o.kw) throw new Error('找不到 domesticHourlyListMap／domesticWeeklyListMap（API 需回傳含 blockApiResult 的原始 HTML）');
       data = {kr:1, kh:o.kh, kw:o.kw, pubH:o.pubH, pubW:o.pubW, pub:o.pubW || o.pubH, days:o.kw ? o.kw.days : null};
     }else{
       const d = doc(await fetchPage('/lite/forecast/'+bp+'/'+(kd === '3h' ? '3hours' : kd === '1h' ? '1hour' : '10days')+'.html'));
@@ -504,7 +506,7 @@ function krHead(first, k){
   return '<div class="scroll v"><table class="t ct kt"><colgroup><col style="width:15%">'+k.src.map(() => `<col style="width:${w}%">`).join('')+'</colgroup><thead><tr><th class="dc">'+first+'</th>'+k.src.map(s => `<th title="${esc(s)}">${esc(krSrc(s))}</th>`).join('')+'</tr></thead><tbody>';
 }
 function vKrW(r){
-  const k = r.kw; if(!k) return '<div class="err">頁面中找不到週預報表格（第二個 table.comparison_table）</div>';
+  const k = r.kw; if(!k) return '<div class="err">找不到週預報資料（domesticWeeklyListMap）</div>';
   let h = krHead('日付', k);
   k.days.forEach((d,i) => {
     h += `<tr><th class="dc ${wcls(d)}"><b>${esc(d.ml)}</b><div class="sm">(${esc(d.wd)})</div></th>`+k.src.map((s,si) => `<td>${kcellHtml(k.cells[si] && k.cells[si][i])}</td>`).join('')+'</tr>';
@@ -512,7 +514,7 @@ function vKrW(r){
   return h + '</tbody></table></div><div class="note">每格：上排＝上午／下午的天氣與降雨機率(%)，下排＝最高／最低溫。資料來源：Naver 날씨 비교（'+k.src.length+' 個來源）。</div>';
 }
 function vKrH(r){
-  const k = r.kh; if(!k) return '<div class="err">頁面中找不到逐時預報表格（第一個 table.comparison_table）</div>';
+  const k = r.kh; if(!k) return '<div class="err">找不到逐時預報資料（domesticHourlyListMap）</div>';
   const n = k.src.length;
   let h = krHead('時刻', k);
   k.days.forEach((d,di) => {
@@ -671,8 +673,8 @@ async function addUrl(u){
     const code = km[1];
     if(cityOf(code)){ V.msg = '這個城市已經在清單裡了'; modal(); return; }
     try{
-      const o = parseKr(doc(await fetchPage(NAVER+code)));
-      if(!o.kh && !o.kw) throw new Error('頁面中找不到 table.comparison_table（API 需回傳完整、已渲染的網頁內容）');
+      const o = parseKr(await fetchPage(NAVER+code));
+      if(!o.kh && !o.kw) throw new Error('頁面中找不到 domesticHourlyListMap／domesticWeeklyListMap（API 需回傳含 blockApiResult 的原始 HTML）');
       const nm = nv || ('韓國 '+code);
       addCity(nm, code, 1, 'kr'); gotoCountry('kr'); V.msg = '已加入：'+nm; V.url = ''; V.nm = ''; modal(); render();
     }catch(e){ V.msg = '讀不到這個韓國城市的預報：'+(e.message || e); modal(); }
