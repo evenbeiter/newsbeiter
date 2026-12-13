@@ -442,9 +442,9 @@ const status = (r, pub) => {
   if(r.st === 3) return '載入失敗';
   if(r.st !== 2) return '載入中…';
   const t = pub != null ? pub : r.pub;
-  return (t ? (r.kr ? +esc(t) : '已載入')+(r.cached ? '（快取）' : '');
-};
+  return (t ? esc(t) : '已載入')+(r.cached ? '（快取）' : '');
 
+};
 function vCmp(){
   const cs = sel(), kr = S.ctry === 'kr';
   if(!cs.length) return '<div class="scroll"><div class="empty">目前沒有勾選要比較的城市。按右上角「城市選單」勾選，或「＋ 加入城市」新增。</div></div>';
