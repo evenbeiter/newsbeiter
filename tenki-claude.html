@@ -151,7 +151,7 @@ const PRE = [
   ['奈良','6/32/6410/29201',0],['大津','6/28/6010/25201',0],['和歌山','6/33/6510/30201',0],['福岡','9/43/8210/40130',0],
   ['廣島','7/37/6710/34100',0],['名古屋','5/26/5110/23100',0],['札幌','1/2/1400/1100',0],['仙台','2/7/3410/4100',0],
   ['長崎','9/45/8410/42201',0],['那霸','10/50/9110/47201',0],
-  ['首爾','09140104',1,'kr']
+  ['首爾','09140104',1,'kr'],['海雲台','08350106',1,'kr']
 ];
 const $ = s => document.querySelector(s);
 const isKr = p => /^\d+$/.test(p);
@@ -575,7 +575,7 @@ function vCity(){
   return h + '</tbody></table></div><div class="note">點日期那一列，展開或收合當日明細。</div>';
 }
 function bar(){
-  return '<h1>'+(S.ctry === 'kr' ? '韓國 1 週天氣比較' : '日本 2 週天氣比較')+'</h1>' +
+  return '<h1>'+(S.ctry === 'kr' ? '韓國 1 週天氣' : '日本 2 週天氣')+'</h1>' +
     '<div class="seg flag">'+[['jp','🇯🇵','日本'],['kr','🇰🇷','韓國']].map(o => `<button data-act="ctry" data-v="${o[0]}" title="${o[2]}" aria-label="${o[2]}"${S.ctry===o[0]?' class="on"':''}>${o[1]}</button>`).join('')+'</div>' +
     `<button class="btn" data-act="theme" title="切換淺色／深色" aria-label="切換淺色／深色">${isDark() ? '☀️' : '🌙'}</button>` +
     '<button class="btn pri" data-act="add">＋ 加入城市</button><button class="btn" data-act="menu">城市選單</button><button class="btn" data-act="refresh">⟳ 更新</button>';
