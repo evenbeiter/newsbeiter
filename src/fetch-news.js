@@ -1418,7 +1418,7 @@ async function udnGetList(siteName,t){
 }
 
 async function udnGetContent(id){
-  try{const res = await fetch('https://udn.com/'+id);
+  try{const res = await fetch(preStr+'https://udn.com/'+id);
   const str=await res.text();
   var parser = new DOMParser();
   var doc = parser.parseFromString(str, "text/html");
