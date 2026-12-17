@@ -1430,12 +1430,12 @@ async function udnGetContent(id){
 }
 
 async function udnGetSearchResults(siteName,t){
-  const a;
+  let a;
   if (t==='ETF'){a='https://udn.com/api/more?id=tag:'+t+'&channelId=2&type=searchtag&page='+rr;}else{a='https://udn.com/api/more?channelId=2&type=searchword&id=search:'+t+'&page='+rr;}
   try{url=preStr+encodeURIComponent(a);
   let res=await fetch(url);
   let str=await res.json();
-  for (let h of str){
+  for (let h of str.lists){
     items.push([h.titleLink,h.title])
   }
   for (let h of items){
