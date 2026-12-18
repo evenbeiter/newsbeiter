@@ -449,8 +449,11 @@ SITES.cnyeshao = { tabs: [['W_1', '最新'], ['W_2', '推薦'], ['W_8', '美股'
   async list(t, c) { const k = 4, w = t.startsWith('W_'), url = `https://hao.cnyes.com/h_api/1/${w ? 'pg_wall' : 'pg_ch'}/more`, out = []; if (w) t = t.slice(2);
     const findTok = o => { if (typeof o === 'string') { if (/^[A-Za-z0-9+/]{16,}={0,2}$/.test(o)) { try { if (/^[^|]+\|\d+\|/.test(atob(o))) return o; } catch { } } return null; }
       if (o && typeof o === 'object') for (const v of Object.values(o)) { const r = findTok(v); if (r) return r; } return null; };
+    const ticks = String(BigInt(Date.now()) * 10000n + 621355968000000000n);
+    const req = tok => Jp(url, POST({ p2: t, p3: tok, timezoneOffset: -28800000 }, 1));
     let tok = c.cursor || '';
-    for (let i = 0; i < k; i++) { const s = await Jp(url, POST({ p2: t, ...(tok && { p3: tok }), timezoneOffset: -28800000 }, 1));
+    if (!tok) { let last; for (const id of ['2147483647', '0']) { const cand = btoa(`${t}|${ticks}|${id}`), r = await req(cand); if (!r.error) { tok = cand; break; } last = r.error.message; } if (!tok) throw new Error('鉅亨號 API：' + last); }
+    for (let i = 0; i < k; i++) { const s = await req(tok);
       if (s.error) throw new Error('鉅亨號 API：' + s.error.message);
       s.payload.Root.Page_文章.List_文章.forEach(h => out.push({ id: String(h.文章Id), title: h.標題 || '【詳內文】', cls: 'fs12', body: tm(`${tz(h.排序時間)} | ${h._號.名稱}`) + h.Rendered_內容.replace(/ src=\/download_image.ashx[\s\S]*? fid="/g, ' src="https://hao.cnyes.com/download_image.ashx?file=') + share('https://hao.cnyes.com/post/' + h.文章Id) }));
       tok = findTok(s.payload) || ''; if (!tok) break; }
@@ -557,9 +560,11 @@ SITES.lineToday = { tabs: [['top', '焦點'], ['finance', '理財'], ['100140', 
   async list(tt, c) { const m = new Map();
     for (const t of tt.split('|')) {
       if (/[0-9]/.test(t)) lineItems((await Jp(`${lt}webapi/trending/cp/latest/listings/module:cp:${t}:5f4dd7e908b2af5b0e13bba1:0?offset=${(c.rr - 1) * 50}&length=50&country=tw&targetContent=ALL&cps=${t}:200`)).items, m);
-      else { const ids = (await linePage(t)).modules.filter(d => ['LISTING', 'PIN_LISTING'].includes(d.source) && d.listings?.[0]?.id).map(d => d.listings[0].id);
-        if (!ids.length) throw new Error('LINE 此分頁沒有文章清單模組（頁面結構已改版）');
-        (await Promise.all(ids.map(d => Jp(`${lt}api/v6/listings/${d}?country=tw&offset=${(c.rr - 1) * 20}&length=20`)))).forEach(r => lineItems(r.items, m)); } }
+      else { const mods = (await linePage(t)).modules;
+        const ids = mods.filter(d => ['LISTING', 'PIN_LISTING'].includes(d.source) && d.listings?.[0]?.id).map(d => d.listings[0].id), flows = mods.filter(d => d.source === 'FLOW' && d.flowSettingId);
+        if (!ids.length && !flows.length) throw new Error('LINE 此分頁沒有文章清單模組（頁面結構已改版）');
+        (await Promise.all(ids.map(d => Jp(`${lt}api/v6/listings/${d}?country=tw&offset=${(c.rr - 1) * 20}&length=20`)))).forEach(r => lineItems(r.items, m));
+        (await Promise.all(flows.map(f => Jp(`${lt}webapi/recommendation/flow/global?setting=${f.flowSettingId}&offset=${(c.rr - 1) * 20}&length=20`)))).forEach(r => lineItems(r.items.flatMap(x => [x, ...(x.contents || [])]), m)); } }
     return lineOut(m); },
   async search(k) { const m = new Map(); lineItems((await Jp(`${lt}webapi/listing/search?country=tw&query=${k}`)).items, m); return lineOut(m, 1); },
   url: () => lt,
@@ -685,22 +690,22 @@ SITES.wscn = { tabs: [['global', '最新'], ['shares', '股市'], ['bonds', '債
 // Yahoo 奇摩（新聞 + 影音共用 stream API）
 const yaTW = 'https://tw.news.yahoo.com';
 const yaGql = 'https://nexus-gateway-prod.media.yahoo.com/', yaHash = 'abu_EditorialList_v2_8cd0de3694751709323aaad82a783cb95f62a37442c6707b9231bc76793f9c4d';
-const yaWalk = (o, out = []) => { if (Array.isArray(o)) o.forEach(x => yaWalk(x, out)); else if (o && typeof o === 'object') { if (typeof o.title === 'string' && (o.url || o.link || o.canonicalUrl)) out.push(o); else Object.values(o).forEach(x => yaWalk(x, out)); } return out; };
-const yaUrl = h => { const u = h.url ?? h.link ?? h.canonicalUrl; return new URL(typeof u === 'string' ? u : u?.url ?? u?.canonicalUrl ?? '', yaTW).href; };
 const yaStream = async (t, start, count) => {
   const r = await Jp(yaGql, POST({ extensions: { persistedQuery: { sha256Hash: yaHash, version: 1 } }, variables: { device: 'desktop', lang: 'zh-Hant-TW', listAlias: '', listId: t, listIdStr: t, region: 'TW', site: 'news', thumbnailImageTransformEnabled: true,
     thumbnailImageTransform: [{ formatType: 'WEBP', operationOrder: ['smart_crop', 'format'], quality: 80, transformLabel: '411x192', smartCropGravity: 'faces', smartCropH: 192, smartCropW: 411 }], count, start } }, 1));
   if (r.errors?.length && !r.data) throw new Error('奇摩 API：' + (r.errors[0].message || '錯誤'));
-  const seen = new Set(), out = yaWalk(r.data ?? r).filter(h => { const u = yaUrl(h); return !seen.has(u) && seen.add(u); });
-  if (!out.length) throw new Error('奇摩回應格式無法辨識（請下載失敗樣本）');
-  return out;
+  const a = r.data?.lightyearList?.contentItems?.assets; if (!a) throw new Error('奇摩回應格式已改變');
+  return a.map(x => x.asset).filter(Boolean);
 };
-const yaVideo = h => ({ id: h.id, img: h.images.original.url, title: h.title, sub: tz(h.pubtime) + (h.publisher ? ' | ' + h.publisher : ''), date: h.pubtime, vid: [`https://video.media.yql.yahoo.com/v1/video/sapi/hlsstreams/${h.id}.m3u8`, h.url] });
+const yaCa = a => a.contentAttributes ?? {};
+const yaSub = a => [yaCa(a).publishTime ? tz(yaCa(a).publishTime) : '', yaCa(a).provider?.displayName].filter(Boolean).join(' | ');
+const yaVideo = a => ({ id: a.uuid, img: yaCa(a).thumbnail?.url, title: a.title, sub: yaSub(a), date: yaCa(a).publishTime, vid: [`https://video.media.yql.yahoo.com/v1/video/sapi/hlsstreams/${a.uuid}.m3u8`, yaCa(a).canonicalUrl] });
 const yaTabs = [['cff206bf-9612-4903-9863-a9ad12319b12', '焦點'], ['b11aeba6-28c8-47bd-b0d8-96b89a20d817', '即時'], ['a8a208bf-23e1-4950-8aba-8a8d1c0c2da5', '財經'], ['f10835b8-98fe-48b4-a506-023937ab0a4b', 'Yahoo 特派'], ['4e1fb4b1-9bf1-4d00-81a1-64001c935310', '股匯市'], ['cdbe8dd0-22d4-11ea-bbfb-7e2fb6871bd3', '台股盤勢'], ['9f0e62c0-22d5-11ea-bede-345eb8f1edf4', '國際財經'], ['e9628320-22d4-11ea-9ef0-2fabb53ab0e9', '基金動態'], ['381351b0-6d8c-11e9-bb53-0fc098ecd9a1', '雜誌'], ['ad05d340-22d5-11ea-9db1-fe39a6582c47', '研究報告'], ['70394000-22d5-11ea-bef4-114a94a8f820', '小資理財'], ['875b56b0-22d5-11ea-95cf-d43d8a1a8360', '專家專欄'], ['ebb0818f-c3e6-4c43-ab06-7fabe34c02f5', '產業'], ['65c6fa3b-b4c8-42e7-afed-c468a927d71f', '國際'], ['9336b431-7f5d-4dba-b06d-0dce56fb3f8f', '娛樂'], ['47409191-3f19-48a5-b99a-b7a19c5152f1', 'Yahoo'], ['1af9d85f-9f45-4f07-a290-d6116fcd7e94', 'BBC'], ['fbe20d0c-5704-4a52-a6dd-862b105734a8', '中時'], ['e9162370-a63f-41e1-b6ab-a2ca4bc88aa3', '三立'], ['841ae727-aaf4-4d96-89e8-6023380a5f0d', 'TVBS'], ['d1c5195f-8c50-441f-8d4f-192505ff481a', '公視'], ['616c3db4-1af4-4d9a-90c2-e8d5b61fdca8', '中天'], ['24a219a6-e124-4d54-85c0-da53c42dad3f', '聯合'], ['1eeeee88-4e98-49f5-9283-d95b59faa8d0', '東森'], ['92e62bbd-f6b0-4ff2-ae60-da5e92602b8b', 'CWANT'], ['15344921-beff-4849-8c1e-799f00eb6104', '壹蘋'], ['15fd91e7-7935-439f-a2a9-caea96a5c3db', '鏡週刊'], ['81870ef4-46f4-4ed2-a2b3-d436b9b85c06', 'NOWNews'], ['80c8c637-4f0d-4df0-8c2e-d66523148f6d', '台視'], ['75f58300-9102-4339-a493-1e2f3e31313c', '民視'], ['f0caaf82-30b3-4e6c-a2eb-aa9577dbe7d4', '華視'], ['483b66c7-0238-411e-be93-53e1478272d3', '新頭殻'], ['71b213f3-88c4-41fe-b9f0-a59e9045e2d0', '風傳媒'], ['275994b0-0e8a-11eb-9ffd-16766ba98f36', 'BBC中文'], ['bd00c410-4b30-4245-abf8-d23656709efa', 'Latest'], ['db1d46e0-a969-11e9-bff5-6dfdb80d79cf', 'Stock Market News'], ['04d9350a-bbd1-4787-95be-740cc5ee8852', 'Earnings'], ['0897608a-7d79-47df-9377-b07bd22b0fde', 'Yahoo Finance'], ['ed5c8883-d951-4e70-87b3-9f8f375fb410', 'Premium News'], ['dffbd430-02a2-11e7-bcfc-437e9432ca73', 'Tech'], ['b1f0c990-db7a-11e7-a937-0d92c86f9da1', 'Crypto']];
 SITES.yahooTW = { tabs: yaTabs,
   async list(t, c) { t = t.replace(/__$/, '');
     const data = await yaStream(t, (c.rr - 1) * 30, 30);
-    return data.map(h => { const pub = h.publisher?.name ?? h.publisher ?? h.provider?.name ?? '', tt = h.pubtime ?? h.publishedAt ?? h.publishTime ?? h.pubDate; return { id: yaUrl(h), title: h.title, sub: [tt ? tz(tt) : '', pub].filter(Boolean).join(' | ') }; }); },
+    if (t === '00390a14-17cc-49d2-9e32-79365335f0ca') return data.map(yaVideo);
+    return data.map(a => ({ id: yaCa(a).canonicalUrl || yaCa(a).clickthroughUrl, title: a.title || yaCa(a).overrideTitle, sub: yaSub(a) })).filter(i => i.id); },
   async search(k, c) { const n = 3, out = [];
     for (let i = 0; i < n; i++) (await Jp(`${yaTW}/_td-news/api/resource/NuwaSearchService.newsSearch;loadMore=true;query=${k};offset=${n * 10 * (c.rr - 1) + i * 10}`)).data.forEach(h => out.push({ id: yaTW + h.url, title: h.title, sub: `${h.published_at} | ${h.provider_name}` }));
     return out; },
@@ -722,7 +727,7 @@ const vidItem = (id, img, title, date, dur, scale, m3u8, url, by = '') => ({ id,
 const sortV = a => a.sort((x, y) => new Date(y.date) - new Date(x.date));
 
 SITES.yahooVideo = { tabs: [['00390a14-17cc-49d2-9e32-79365335f0ca', 'Latest'], ['3058c878-ce30-48f5-93ed-567dfcf3e07b', 'Editor’s Picks'], ['2d4617cb-4448-4bbe-be69-507820ee12be', 'Investing & Market Insights'], ['9657ccb4-0423-4420-94de-024c54839a21', 'Trending Stocks'], ['e799ec4c-02d3-477d-ba05-e8bb5c88bfc8', 'Tech News'], ['aa2ec37b-b63e-4154-b9bd-18e0b14bb1e7', 'Asking for a Trend'], ['d27bc0dd-04f8-4a61-8b08-9c7c6cc3169f', 'Catalysts'], ['9a665a61-55bd-43bc-8657-6eb984ef9a37', 'Market Domination'], ['0c9d1849-74a9-459f-9131-a9cee22acc8e', 'Morning Brief'], ['739eb51e-bc2e-4bd2-99a8-6793977028ed', 'Market Domination Overtime']],
-  async list(t, c) { return (await yaStream(t, 0, 20)).slice((c.rr - 1) * 50, c.rr * 50).map(yaVideo); } };
+  async list(t, c) { return (await yaStream(t, (c.rr - 1) * 20, 20)).map(yaVideo); } };
 
 SITES.bbgVideo = { tabs: [['markets;bbiz;technology;cryptocurrencies;pursuits', 'Latest'], ['markets', 'Markets'], ['bbiz', 'Business'], ['technology', 'Technology'], ['cryptocurrencies', 'Crypto'], ['pursuits', 'Pursuits']],
   async list(t, c) { return sortV((await Jp(`https://personalization.bloomberg.com/user/recommendations/cfru?timezoneOffset=-28800000&limit=50&resourceTypes=Video&offset=${(c.rr - 1) * 30}&includedSites=${t}`))
