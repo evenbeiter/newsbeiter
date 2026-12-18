@@ -15,14 +15,14 @@
 // 在畫面繪製前套用外觀設定，避免閃白
 (()=>{try{const g=k=>{const v=localStorage.getItem('nb.'+k);return v===null?null:JSON.parse(v)},m=g('theme')||'auto',r=document.documentElement;
 r.dataset.theme=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light';
-r.style.setProperty('--scale',(g('scale')||100)/100);r.style.setProperty('--lh',(g('lh')||185)/100);r.dataset.font=g('font')||'sans';r.dataset.dim=g('dim')===false?'off':'on';r.dataset.tr=g('autoTr')===false?'off':'on'}catch{}})();
+r.style.setProperty('--scale',(g('scale')||100)/100);r.style.setProperty('--lh',(g('lh')||185)/100);r.style.setProperty('--enr',(g('enr')||90)/100);r.dataset.font=g('font')||'sans';r.dataset.dim=g('dim')===false?'off':'on';r.dataset.tr=g('autoTr')===false?'off':'on'}catch{}})();
 </script>
 <style>
 :root{
   --bg:#f5edda;--surface:#fbf5e6;--ink:#43362a;--muted:#8a7a66;--line:#e0d4ba;--accent:#9c5a2e;--accent-soft:#ecdfc2;--on-accent:#fffaf0;--warn:#b4472b;
   --ui:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
   --serif:"Noto Serif TC","Songti TC","Source Han Serif TC","PMingLiU",Georgia,serif;
-  --scale:1;--lh:1.85;--read:var(--ui);--top:52px;
+  --scale:1;--lh:1.85;--enr:.9;--read:var(--ui);--top:52px;
   color-scheme:light}
 html[data-theme=dark]{--bg:#2a2a2c;--surface:#333335;--ink:#ececec;--muted:#9e9ea3;--line:#45454a;--accent:#d8b27a;--accent-soft:#3f3a31;--on-accent:#1d1a14;--warn:#f0906f;color-scheme:dark}
 html[data-font=serif]{--read:var(--serif)}
@@ -50,6 +50,14 @@ button{cursor:pointer}
 .tab{flex:none;padding:6px 13px;border:0;border-radius:999px;background:none;color:var(--muted);font-size:.9rem;white-space:nowrap}
 .tab:hover{color:var(--ink)}
 .tab.on{background:var(--ink);color:var(--bg)}
+.tab-more{display:inline-flex;align-items:center;gap:6px;margin-left:auto;border:1px solid var(--line)}
+.tab-more.on{border-color:var(--ink)}
+.caret{width:7px;height:7px;border:solid currentColor;border-width:0 1.8px 1.8px 0;transform:translateY(-2px) rotate(45deg);transition:transform .15s}
+.tab-more[aria-expanded=true] .caret{transform:translateY(1px) rotate(-135deg)}
+.tabmenu{position:fixed;z-index:45;display:flex;flex-wrap:wrap;gap:6px;padding:12px;overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:0 12px 32px rgba(0,0,0,.18)}
+.tabmenu[hidden]{display:none}
+.tabmenu .tab{border:1px solid var(--line)}
+.tabmenu .tab.on{border-color:var(--ink)}
 .pill{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 13px;border-radius:999px;background:var(--accent-soft);font-size:.9rem;flex:none}
 .pill button{border:0;background:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%}
 .pill button:hover{background:var(--surface)}
@@ -93,6 +101,9 @@ a.share:hover,a.share:focus-visible{color:var(--accent);border-color:var(--accen
 /* ---------- 內文 ---------- */
 .prose{font-family:var(--read);font-size:calc(1.0625rem*var(--scale));line-height:var(--lh);padding-top:.8rem;overflow-wrap:anywhere;word-break:break-word}
 html[data-font=serif] .prose{line-height:calc(var(--lh) + .1)}
+.title.en{font-size:calc(1.0625rem*var(--scale)*var(--enr))}
+.prose.en{font-size:calc(1.0625rem*var(--scale)*var(--enr))}
+.prose.en .tr,.prose.en .tr-t{font-size:calc(1em/var(--enr))}
 .prose p{margin:0 0 1.05em}
 .prose h1,.prose h2,.prose h3,.prose h4{font-family:var(--serif);line-height:1.45;margin:1.6em 0 .55em;font-size:1.15em}
 .prose a{color:var(--accent);text-underline-offset:3px}
@@ -277,6 +288,10 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
       <div class="grp">行距</div>
       <div class="size"><button class="icon" id="lhDown" aria-label="縮小行距">−</button><input id="lhRange" type="range" min="140" max="260" step="5" aria-label="行距"><button class="icon" id="lhUp" aria-label="加大行距">+</button></div>
       <div style="display:flex;justify-content:space-between;align-items:center"><span class="hint" id="lhVal"></span><button class="ghost" id="lhReset" style="padding:3px 12px">重設</button></div>
+      <div class="grp">英文字體比例</div>
+      <div class="size"><button class="icon" id="enrDown" aria-label="英文縮小">−</button><input id="enrRange" type="range" min="70" max="110" step="5" aria-label="英文字體比例"><button class="icon" id="enrUp" aria-label="英文放大">+</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="hint" id="enrVal"></span><button class="ghost" id="enrReset" style="padding:3px 12px">重設</button></div>
+      <div class="sample en" style="margin-top:.6rem;font-size:calc(1.0625rem*var(--scale)*var(--enr))">ETF net inflows rose as US stocks closed higher.</div>
       <div style="margin-top:.8rem">
         <div class="row"><div><b>淡化已讀</b><small>已開啟過的文章標題變淡</small></div><button class="sw" id="swDim" role="switch" aria-label="淡化已讀"></button></div>
         <div class="row"><div><b>自動翻譯英文</b><small>捲到才翻譯，關閉可省 API 用量</small></div><button class="sw" id="swTr" role="switch" aria-label="自動翻譯"></button></div>
@@ -791,7 +806,7 @@ const wide = matchMedia('(min-width:1100px)'), dark$ = matchMedia('(prefers-colo
 let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); };
 
 // ---------- 偏好 ----------
-const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), lh: store.get('lh', 185), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
+const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), lh: store.get('lh', 185), enr: store.get('enr', 90), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
 const isDark = () => pref.theme === 'dark' || (pref.theme === 'auto' && dark$.matches);
 function applyTheme() {
   const d = isDark(); html.dataset.theme = d ? 'dark' : 'light';
@@ -807,9 +822,14 @@ function setLh(v, save = true) {
   pref.lh = Math.max(140, Math.min(260, Math.round(v / 5) * 5)); html.style.setProperty('--lh', pref.lh / 100);
   $('lhRange').value = pref.lh; $('lhVal').textContent = `${(pref.lh / 100).toFixed(2)}${pref.lh === 185 ? '（預設）' : ''}`; if (save) store.set('lh', pref.lh);
 }
+function setEnr(v, save = true) {
+  pref.enr = Math.max(70, Math.min(110, Math.round(v / 5) * 5)); html.style.setProperty('--enr', pref.enr / 100);
+  $('enrRange').value = pref.enr; $('enrVal').textContent = `英文為中文的 ${pref.enr}%${pref.enr === 90 ? '（預設）' : ''}`; if (save) store.set('enr', pref.enr);
+}
+const isEn = h => { const t = String(h ?? '').replace(/<[^>]*>/g, ''), cj = (t.match(/[\u3400-\u9FFF\uF900-\uFAFF]/g) || []).length, la = (t.match(/[A-Za-z]/g) || []).length; return la > 12 && cj / (cj + la) < .1; };
 function setSwitch(id, key, attr) { const on = pref[key]; $(id).setAttribute('aria-checked', on); html.dataset[attr] = on ? 'on' : 'off'; }
 function applyPrefs() {
-  applyTheme(); setScale(pref.scale, false); setLh(pref.lh, false); html.dataset.font = pref.font;
+  applyTheme(); setScale(pref.scale, false); setLh(pref.lh, false); setEnr(pref.enr, false); html.dataset.font = pref.font;
   document.querySelectorAll('#fontSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === pref.font));
   setSwitch('swDim', 'dim', 'dim'); setSwitch('swTr', 'autoTr', 'tr'); $('readCount').textContent = `已記錄 ${read.size} 篇`;
 }
@@ -832,11 +852,11 @@ const SKEL = '<div class="sk"><i></i><i></i><i></i></div>'.repeat(5);
 
 function row(sd, i) {
   if (i.raw) return `<div class="item open"><div class="exp"><div class="content prose">${i.raw}</div></div></div>`;
-  const k = rkey(S.site, i.open || i.id), head = i.head ?? `${i.img ? `<img src="${i.img}" loading="lazy" alt="">` : ''}<p class="title${sd.tl ? ' t-tl' : ''}">${i.title}</p>`;
+  const k = rkey(S.site, i.open || i.id), head = i.head ?? `${i.img ? `<img src="${i.img}" loading="lazy" alt="">` : ''}<p class="title${sd.tl ? ' t-tl' : ''}${isEn(i.title) ? ' en' : ''}">${i.title}</p>`;
   const done = i.body ? ' data-done="1"' : '';
   return `<article class="item${i.show ? ' open' : ''}${read.has(k) ? ' read' : ''}" data-k="${esc(k)}"${i.open ? ` data-open="${esc(i.open)}"` : ` data-id="${esc(i.id)}"`}${i.vid ? ` data-m3u8="${esc(i.vid[0])}" data-url="${esc(i.vid[1])}"` : ''}${done}${i.hs ? ' data-hs="1"' : ''}>`
     + `<div class="hd" role="button" tabindex="0" aria-expanded="${!!i.show}">${head}${i.sub ? `<p class="time">${i.sub}</p>` : ''}</div>`
-    + `<div class="exp"><div class="content prose ${i.cls || ''}">${i.body || ''}</div></div></article>`;
+    + `<div class="exp"><div class="content prose ${i.cls || ''}${i.body && isEn(i.body) ? ' en' : ''}">${i.body || ''}</div></div></article>`;
 }
 const stateHtml = (h, p, btn) => `<div class="state"><h2>${h}</h2><p>${p}</p>${btn || ''}</div>`;
 const clearTail = () => listEl.querySelectorAll('.sk,.spin,.state,.endmark,.err-more').forEach(e => e.remove());
@@ -869,11 +889,28 @@ const io = new IntersectionObserver(es => es[0].isIntersecting && S.rr > 0 && lo
 // ---------- 導覽 ----------
 const pins = () => store.get('pins', []);
 function setCrumb() { $('crumb').innerHTML = esc(S.label) + (S.tabLabel ? `<small>${esc(S.tabLabel)}</small>` : ''); document.title = (S.label || 'News') + ' · News'; }
+const tabVisible = () => innerWidth < 520 ? 4 : 7;
+function closeTabMenu() { const m = $('tabMenu'); if (m) m.hidden = true; document.querySelector('.tab-more')?.setAttribute('aria-expanded', 'false'); }
 function renderTabs() {
-  const sd = SITES[S.site], nav = $('tabs');
+  const sd = SITES[S.site], nav = $('tabs'), tb = sd.tabs; closeTabMenu();
+  const btn = ([t, l], cls = '') => `<button class="tab${cls}${t === S.t ? ' on' : ''}" data-tab="${esc(t)}">${esc(l)}</button>`;
   if (S.q != null) nav.innerHTML = `<span class="pill">搜尋：${esc(S.q)}<button data-act="exitsearch" aria-label="結束搜尋">${svg('close')}</button></span>`;
-  else nav.innerHTML = sd.tabs.map(([t, l]) => `<button class="tab${t === S.t ? ' on' : ''}" data-tab="${esc(t)}">${esc(l)}</button>`).join('');
-  nav.hidden = S.q == null && sd.tabs.length < 2;
+  else if (tb.length > tabVisible() + 2) {
+    const hidden = tb.slice(tabVisible()), cur = hidden.find(x => x[0] === S.t);
+    nav.innerHTML = tb.slice(0, tabVisible()).map(x => btn(x)).join('')
+      + `<button class="tab tab-more${cur ? ' on' : ''}" data-act="tabmore" aria-haspopup="true" aria-expanded="false">${esc(cur ? cur[1] : `更多 ${hidden.length}`)}<i class="caret"></i></button>`;
+    let m = $('tabMenu'); if (!m) { m = Object.assign(document.createElement('div'), { id: 'tabMenu', className: 'tabmenu', hidden: true }); document.body.appendChild(m); }
+    m.innerHTML = tb.map(x => btn(x)).join('');
+  } else nav.innerHTML = tb.map(x => btn(x)).join('');
+  nav.hidden = S.q == null && tb.length < 2;
+}
+function toggleTabMenu() {
+  const m = $('tabMenu'), b = document.querySelector('.tab-more'); if (!m || !b) return;
+  if (!m.hidden) return closeTabMenu();
+  m.hidden = false; b.setAttribute('aria-expanded', 'true');
+  const nb = $('tabs').getBoundingClientRect(), br = b.getBoundingClientRect(), w = Math.min(560, innerWidth - 24);
+  m.style.cssText = `top:${Math.round(nb.bottom + 6)}px;width:${w}px;left:${Math.round(Math.max(12, Math.min(br.right - w, innerWidth - w - 12)))}px;max-height:${Math.round(innerHeight - nb.bottom - 24)}px`;
+  m.querySelector('.on')?.scrollIntoView({ block: 'nearest' });
 }
 function enter(site, label) {
   const r = store.get('recent', []).filter(x => x[0] !== site); r.unshift([site, label]); store.set('recent', r.slice(0, 6));
@@ -884,7 +921,7 @@ function openSite(site, label) {
   setCrumb(); renderTabs(); enter(site, label);
   if (sd.tabs.length) load(true); else { listEl.innerHTML = stateHtml(label, '這個來源只能搜尋。點右上角的放大鏡輸入關鍵字。'); S.rr = 0; }
 }
-function openTab(t) { S.t = t; S.q = null; S.tabLabel = SITES[S.site].tabs.find(x => x[0] === t)?.[1] || ''; setCrumb(); renderTabs(); load(true); }
+function openTab(t) { closeTabMenu(); S.t = t; S.q = null; S.tabLabel = SITES[S.site].tabs.find(x => x[0] === t)?.[1] || ''; setCrumb(); renderTabs(); load(true); }
 function openSearch(site, kw) {
   const label = NAME[site] || site; Object.assign(S, { site, label, q: kw, t: '', tabLabel: '' }); store.set('lastq', site);
   setCrumb(); renderTabs(); enter(site, label); load(true);
@@ -933,7 +970,7 @@ const FOOT = '<div class="foot"><button class="ghost" data-act="collapse">收合
 async function fillContent(site, id, target, foot = true) {
   const sd = SITES[site]; target.innerHTML = '<div class="spin"></div>'; let h;
   try { if (sd.cvt) await lib('opencc'); h = await sd.content(id, S); } catch (e) { console.warn(e); h = more(sd.url?.(id, S) ?? id); }
-  target.innerHTML = h; sd.post?.(target, id);
+  target.innerHTML = h; target.classList.toggle('en', isEn(h)); sd.post?.(target, id);
   target.querySelectorAll(RM_IMG_STYLE).forEach(i => i.removeAttribute('style'));
   if (sd.cvt) convertTextInsideTags(target);
   if (foot) target.insertAdjacentHTML('beforeend', FOOT);
@@ -1028,11 +1065,13 @@ $('fab').addEventListener('click', async e => {
 // ---------- 全域事件 ----------
 document.addEventListener('click', e => {
   const t = e.target, act = t.closest('[data-act]'), cl = t.closest('[data-close]');
+  if (!t.closest('#tabMenu,.tab-more')) closeTabMenu();
   if (cl) return closeSheet(cl.closest('.sheet'));
   if (act) {
     const { act: a, id, s, src } = act.dataset;
     if (a === 'copy') copyNote(act); else if (a === 'popup') openOverlay(S.site, id); else if (a === 'dl') openOverlay(s, id); else if (a === 'img') showImg(src);
     else if (a === 'retry') load(true); else if (a === 'more') { listEl.querySelectorAll('.err-more').forEach(x => x.remove()); load(); }
+    else if (a === 'tabmore') toggleTabMenu();
     else if (a === 'srcs') openSheet($('srcSheet'));
     else if (a === 'exitsearch') { const sd = SITES[S.site]; sd.tabs.length ? openSite(S.site, S.label) : (S.q = null, S.site = '', home()); }
     else if (a === 'collapse') { const it = act.closest('.item'); if (it) toggle(it); }
@@ -1057,11 +1096,14 @@ $('themeSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) r
 $('fontSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; pref.font = b.dataset.v; store.set('font', pref.font); applyPrefs(); };
 $('lhRange').oninput = e => setLh(+e.target.value);
 $('lhDown').onclick = () => setLh(pref.lh - 10); $('lhUp').onclick = () => setLh(pref.lh + 10); $('lhReset').onclick = () => setLh(185);
+$('enrRange').oninput = e => setEnr(+e.target.value);
+$('enrDown').onclick = () => setEnr(pref.enr - 5); $('enrUp').onclick = () => setEnr(pref.enr + 5); $('enrReset').onclick = () => setEnr(90);
 $('szRange').oninput = e => setScale(+e.target.value);
 $('szDown').onclick = () => setScale(pref.scale - 10); $('szUp').onclick = () => setScale(pref.scale + 10); $('szReset').onclick = () => setScale(100);
 $('swDim').onclick = () => { pref.dim = !pref.dim; store.set('dim', pref.dim); applyPrefs(); };
 $('swTr').onclick = () => { pref.autoTr = !pref.autoTr; store.set('autoTr', pref.autoTr); applyPrefs(); };
 $('clearRead').onclick = () => { read.clear(); readArr = []; store.set('read', []); listEl.querySelectorAll('.item.read').forEach(i => i.classList.remove('read')); applyPrefs(); toast('已清除已讀紀錄'); };
+let lastW = innerWidth; addEventListener('resize', () => { if ((lastW < 520) !== (innerWidth < 520) && S.site) renderTabs(); lastW = innerWidth; });
 dark$.addEventListener('change', () => pref.theme === 'auto' && applyTheme());
 
 let up = 0; addEventListener('scroll', () => { if (up) return; up = requestAnimationFrame(() => { up = 0; $('up').hidden = scrollY < 800; }); }, { passive: true });
