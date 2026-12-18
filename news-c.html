@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#eef2f3">
+<meta name="theme-color" content="#f5edda">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -15,16 +15,16 @@
 // 在畫面繪製前套用外觀設定，避免閃白
 (()=>{try{const g=k=>{const v=localStorage.getItem('nb.'+k);return v===null?null:JSON.parse(v)},m=g('theme')||'auto',r=document.documentElement;
 r.dataset.theme=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light';
-r.style.setProperty('--scale',(g('scale')||100)/100);r.dataset.font=g('font')||'sans';r.dataset.dim=g('dim')===false?'off':'on';r.dataset.tr=g('autoTr')===false?'off':'on'}catch{}})();
+r.style.setProperty('--scale',(g('scale')||100)/100);r.style.setProperty('--lh',(g('lh')||185)/100);r.dataset.font=g('font')||'sans';r.dataset.dim=g('dim')===false?'off':'on';r.dataset.tr=g('autoTr')===false?'off':'on'}catch{}})();
 </script>
 <style>
 :root{
-  --bg:#eef2f3;--surface:#f9fbfb;--ink:#13222a;--muted:#5d6f78;--line:#d3dcdf;--accent:#0e6f66;--accent-soft:#d9ece8;--on-accent:#fff;--warn:#b4472b;
+  --bg:#f5edda;--surface:#fbf5e6;--ink:#43362a;--muted:#8a7a66;--line:#e0d4ba;--accent:#9c5a2e;--accent-soft:#ecdfc2;--on-accent:#fffaf0;--warn:#b4472b;
   --ui:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
   --serif:"Noto Serif TC","Songti TC","Source Han Serif TC","PMingLiU",Georgia,serif;
-  --scale:1;--read:var(--ui);--top:52px;
+  --scale:1;--lh:1.85;--read:var(--ui);--top:52px;
   color-scheme:light}
-html[data-theme=dark]{--bg:#0e1519;--surface:#151e24;--ink:#dde6e8;--muted:#8a9aa2;--line:#25323a;--accent:#6fd0bd;--accent-soft:#17352f;--on-accent:#06201b;--warn:#f0906f;color-scheme:dark}
+html[data-theme=dark]{--bg:#2a2a2c;--surface:#333335;--ink:#ececec;--muted:#9e9ea3;--line:#45454a;--accent:#d8b27a;--accent-soft:#3f3a31;--on-accent:#1d1a14;--warn:#f0906f;color-scheme:dark}
 html[data-font=serif]{--read:var(--serif)}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
@@ -40,7 +40,6 @@ button{cursor:pointer}
 .shell{min-height:100dvh}
 .main{max-width:880px;margin:0 auto;min-height:100dvh}
 .top{position:sticky;top:0;z-index:30;height:var(--top);display:flex;align-items:center;gap:2px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line)}
-@supports (backdrop-filter:blur(8px)){.top,.tabs{background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}}
 .crumb{flex:1;min-width:0;padding:0 8px;font-family:var(--serif);font-weight:700;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crumb small{font-family:var(--ui);font-weight:400;font-size:.85rem;color:var(--muted);margin-left:.5em}
 .icon{width:40px;height:40px;display:grid;place-items:center;flex:none;border:0;background:none;border-radius:10px;color:var(--ink)}
@@ -86,8 +85,8 @@ html[data-dim=on] .item.read:not(.open) .hd .title{color:var(--muted);font-weigh
 .ghost:hover{color:var(--ink);border-color:var(--muted)}
 
 /* ---------- 內文 ---------- */
-.prose{font-family:var(--read);font-size:calc(1.0625rem*var(--scale));line-height:1.85;padding-top:.8rem;overflow-wrap:anywhere;word-break:break-word}
-html[data-font=serif] .prose{line-height:1.95}
+.prose{font-family:var(--read);font-size:calc(1.0625rem*var(--scale));line-height:var(--lh);padding-top:.8rem;overflow-wrap:anywhere;word-break:break-word}
+html[data-font=serif] .prose{line-height:calc(var(--lh) + .1)}
 .prose p{margin:0 0 1.05em}
 .prose h1,.prose h2,.prose h3,.prose h4{font-family:var(--serif);line-height:1.45;margin:1.6em 0 .55em;font-size:1.15em}
 .prose a{color:var(--accent);text-underline-offset:3px}
@@ -131,7 +130,8 @@ html[data-tr=off] .tr,html[data-tr=off] .tr-t{display:none}
 /* ---------- 來源 / 設定面板 ---------- */
 .sheet{position:fixed;inset:0;z-index:50;visibility:hidden;transition:visibility 0s .24s}
 .sheet.open{visibility:visible;transition:none}
-.sheet-bg{position:absolute;inset:0;background:rgba(6,12,15,.5);opacity:0;transition:opacity .22s}
+.sheet-bg{position:absolute;inset:0;background:rgba(20,14,6,.45);opacity:0;pointer-events:none;transition:opacity .22s}
+.sheet.open .sheet-bg{pointer-events:auto}
 .sheet.open .sheet-bg{opacity:1}
 .panel{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;height:min(88dvh,720px);background:var(--surface);border:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(100%);transition:transform .24s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom)}
 .sheet.right .panel{height:auto;max-height:88dvh}
@@ -163,7 +163,7 @@ html[data-tr=off] .tr,html[data-tr=off] .tr-t{display:none}
 .size{display:flex;align-items:center;gap:10px;margin:.5rem 0 .3rem}
 .size input{flex:1;accent-color:var(--accent);min-width:0}
 .size .icon{width:36px;height:36px;font-family:var(--serif);font-weight:700}
-.sample{padding:.7rem .9rem;border-radius:12px;background:var(--bg);font-family:var(--read);font-size:calc(1.0625rem*var(--scale));line-height:1.8}
+.sample{padding:.7rem .9rem;border-radius:12px;background:var(--bg);font-family:var(--read);font-size:calc(1.0625rem*var(--scale));line-height:var(--lh)}
 .prose table td,.prose table th{font-size:.85rem}
 .hint{font-size:.82rem;color:var(--muted);line-height:1.9}
 @media(hover:none){.kbdhint{display:none}}
@@ -178,7 +178,7 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
 /* 桌機寬螢幕：來源列常駐左側 */
 @media(min-width:1100px){
   .shell{display:grid;grid-template-columns:300px minmax(0,1fr)}
-  #srcSheet{position:sticky;top:0;inset:auto;height:100dvh;z-index:10;visibility:visible;transition:none}
+  #srcSheet{position:sticky;inset:auto;top:0;height:100dvh;z-index:10;visibility:visible;transition:none}
   #srcSheet .sheet-bg,#menuBtn,#srcSheet .ph .icon,.home .only-small{display:none}
   #srcSheet .panel{position:static;transform:none;width:auto;height:100dvh;border:0;border-right:1px solid var(--line);border-radius:0}
   .main{width:100%;max-width:900px}
@@ -218,14 +218,6 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
 
 <div id="boot" class="boot"><div class="spin"></div></div>
 
-<main id="gate" class="gate" hidden>
-  <form onsubmit="return false">
-    <h1>請輸入通關密語</h1>
-    <input id="code" class="field" type="password" placeholder="通關密語" autocomplete="current-password" aria-label="通關密語">
-    <button id="codeBtn" class="solid" type="submit">進入</button>
-    <p id="codeErr" class="err" hidden>密語不正確，請再試一次。</p>
-  </form>
-</main>
 
 <div id="app" class="shell" hidden>
   <aside id="srcSheet" class="sheet left" aria-label="來源">
@@ -267,13 +259,16 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
     <div class="ph"><b style="flex:1;font-family:var(--serif)">閱讀設定</b><button class="icon" data-close aria-label="關閉"><i data-i="close"></i></button></div>
     <div class="pb">
       <div class="grp" style="margin-top:.2rem">外觀</div>
-      <div class="seg" id="themeSeg"><button data-v="auto">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button></div>
+      <div class="seg" id="themeSeg"><button data-v="auto">跟隨系統</button><button data-v="light">平靜</button><button data-v="dark">安靜</button></div>
       <div class="grp">閱讀字體大小</div>
       <div class="size"><button class="icon" id="szDown" aria-label="縮小">A-</button><input id="szRange" type="range" min="80" max="200" step="5" aria-label="字體大小"><button class="icon" id="szUp" aria-label="放大">A+</button></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem"><span class="hint" id="szVal"></span><button class="ghost" id="szReset" style="padding:3px 12px">重設</button></div>
       <div class="sample">美股收盤走高，台股 ETF 單日資金淨流入。</div>
       <div class="grp">內文字型</div>
       <div class="seg" id="fontSeg"><button data-v="sans">黑體</button><button data-v="serif">明體</button></div>
+      <div class="grp">行距</div>
+      <div class="size"><button class="icon" id="lhDown" aria-label="縮小行距">−</button><input id="lhRange" type="range" min="140" max="260" step="5" aria-label="行距"><button class="icon" id="lhUp" aria-label="加大行距">+</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="hint" id="lhVal"></span><button class="ghost" id="lhReset" style="padding:3px 12px">重設</button></div>
       <div style="margin-top:.8rem">
         <div class="row"><div><b>淡化已讀</b><small>已開啟過的文章標題變淡</small></div><button class="sw" id="swDim" role="switch" aria-label="淡化已讀"></button></div>
         <div class="row"><div><b>自動翻譯英文</b><small>捲到才翻譯，關閉可省 API 用量</small></div><button class="sw" id="swTr" role="switch" aria-label="自動翻譯"></button></div>
@@ -455,7 +450,7 @@ SITES.cnyeshao = { tabs: [['W_1', '最新'], ['W_2', '推薦'], ['W_8', '美股'
     if (!tok) { let last; for (const id of ['2147483647', '0']) { const cand = btoa(`${t}|${ticks}|${id}`), r = await req(cand); if (!r.error) { tok = cand; break; } last = r.error.message; } if (!tok) throw new Error('鉅亨號 API：' + last); }
     for (let i = 0; i < k; i++) { const s = await req(tok);
       if (s.error) throw new Error('鉅亨號 API：' + s.error.message);
-      s.payload.Root.Page_文章.List_文章.forEach(h => out.push({ id: String(h.文章Id), title: h.標題 || '【詳內文】', cls: 'fs12', body: tm(`${tz(h.排序時間)} | ${h._號.名稱}`) + h.Rendered_內容.replace(/ src=\/download_image.ashx[\s\S]*? fid="/g, ' src="https://hao.cnyes.com/download_image.ashx?file=') + share('https://hao.cnyes.com/post/' + h.文章Id) }));
+      s.payload.Root.Page_文章.List_文章.forEach(h => out.push({ id: String(h.文章Id), title: h.標題 || '【詳內文】', cls: 'fs12', body: tm(`${tz(h.排序時間)} | ${h._號.名稱}`) + (h.Rendered_內容 ? h.Rendered_內容.replace(/ src=\/download_image.ashx[\s\S]*? fid="/g, ' src="https://hao.cnyes.com/download_image.ashx?file=') : `<p>${esc(h.摘要 || '').replace(/\n/g, '<br>')}</p>`) + share('https://hao.cnyes.com/post/' + h.文章Id) }));
       tok = findTok(s.payload) || ''; if (!tok) break; }
     c.cursor = tok; if (!tok) c.end = 1;
     return out; } };
@@ -496,11 +491,6 @@ SITES.gsam = { tabs: [['', 'Latest']],
     if (p.title === 'Fixed Income Weekly: Musings') return share(gs + p.download.path);
     const m = p.authorDetails?.[0]?.personReferencePath.metadata;
     return tm(`${m?.firstName ?? ''} ${m?.lastName ?? ''}, ${m?.jobTitle ?? ''}`) + d.itemsOrder.map(o => o.startsWith('text') ? d.items[o].text : o.startsWith('image') ? `<p class="xtl">${d.items[o].images[0].title}<img src="${gs}${d.items[o].images[0].fileReference.path}">${d.items[o].images[0].source}` : '').join('') + share(gs + id); } };
-
-const ivc = [['insights/topic/market-and-economic-insights/jcr:content/root/responsivegrid/container_component__66575723/container-par/content_cards', 'Market & Economic'], ['insights/topic/investment-related-insights/jcr:content/root/responsivegrid/container_component_1874952832/container-par/content_cards', 'Investment'], ['solutions/invesco-etfs/etf-insights/jcr:content/root/responsivegrid/container_component/container-par/content_cards_463948_1078104609', 'ETF']];
-SITES.invesco = { tabs: ivc,
-  async list(t, c) { return (await Jp(`https://www.invesco.com/content/invesco/us/en/${t}.offset_${c.rr}.json`)).contentCardValues.map(h => ({ id: 'https://www.invesco.com' + h.url, title: h.title, sub: h.date, cls: 'fs12' })); },
-  async content(id) { const d = await Dp(id); return (q(d, '.key-takeaways__inner')?.outerHTML ?? '') + (q(d, '.richtext')?.outerHTML ?? '') + share(id); } };
 
 SITES.isbl = { tabs: [['', 'Latest']],
   async list(t, c) { const d = await Dp(`https://www.isabelnet.com/blog/${c.rr == 1 ? '' : `page/${c.rr}/`}`);
@@ -546,20 +536,23 @@ SITES.jpmpb = { tabs: [['', 'Latest']],
 
 const lt = 'https://today.line.me/';
 const lineItems = (arr, m) => arr.forEach(a => a.url?.hash && m.set(a.url.hash, { id: a.url.hash, t: a.publishTimeUnix, title: a.title, pub: a.publisher }));
+const lineWalk = (o, out = []) => { if (Array.isArray(o)) o.forEach(x => lineWalk(x, out)); else if (o && typeof o === 'object') { if (o.url?.hash && o.title) out.push(o); else Object.values(o).forEach(x => lineWalk(x, out)); } return out; };
 const lineOut = (m, sub) => [...m.values()].sort((a, b) => b.t - a.t).map(i => ({ id: i.id, title: i.title, ...(sub ? { sub: `${tz(i.t)} | ${i.pub}`, hs: 1 } : {}) }));
 let lineHtml;
 const lineBoot = async () => lineHtml ??= await T(P(lt + 'tw'));
-const lineBid = async () => { const s = await lineBoot(); return s.match(/"buildId":"([^"]+)"/)?.[1] || s.match(/\/next\/([A-Za-z0-9]+)\/_next\//)?.[1] || 'v1'; };
+const lineBid = async () => { const s = await lineBoot(); return s.match(/"buildId":"([^"]+)"/)?.[1] || 'v1'; };
 // 取得分頁資料：先試 _next/data（首頁在新版叫 main），失敗再讀首頁內嵌的 __NEXT_DATA__
 async function linePage(t) {
   for (const n of t === 'top' ? ['top', 'main'] : [t]) { try { const j = await Jp(`${lt}_next/data/${await lineBid()}/tw/v3/page/${n}.json`); const f = j.pageProps?.fallback?.['getPageData,' + n]; if (f) return f; } catch { } }
   if (t === 'top') { const s = await lineBoot(), m = s.match(/<script id="__NEXT_DATA__"[^>]*>([\s\S]*?)<\/script>/); const f = m && JSON.parse(m[1]).props?.pageProps?.fallback?.['getPageData,main']; if (f) return f; }
   throw new Error('LINE 找不到分頁資料：' + t);
 }
-SITES.lineToday = { tabs: [['top', '焦點'], ['finance', '理財'], ['100140', '鉅亨'], ['102394|103101', '經濟工商'], ['103214|100267', 'M平方'], ['100295', '今周刊'], ['101131', 'CMoney'], ['100422|100421|100423', '商周'], ['101170', '路透社'], ['100294', 'MoneyDJ'], ['104453|101006', '財訊'], ['100150|103088', '鏡週刊'], ['101427', 'CTWANT'], ['100237', '東森'], ['100167', 'TVBS'], ['100004|101886', '風傳媒'], ['100275|101201', '關鍵評論網'], ['global', '國際'], ['100003', '中央社'], ['TOPIC-USelection|2024election', '川普2.0'], ['worldtrend', '世界趨勢'], ['101074', 'CNN'], ['tech', '科技'], ['AI', 'AI'], ['100317', '數位時代'], ['100341', '科技新報'], ['101196', '科技報橘'], ['104322', '優分析'], ['104264', '產業定錨筆記'], ['100198', '經理人月刊'], ['101499', '德國之聲'], ['100462', '換日線'], ['100568|100158', '天下雜誌'], ['107474', '敏迪'], ['101031', '地球圖輯隊'], ['101934|100394|103227', '閱讀'], ['domestic', '國內'], ['TOPIC-BingeWatching', '追劇'], ['TOPIC-KoreaStar', '韓星最前線'], ['100008', '韓星網'], ['105376', '韓娛最前線'], ['health', '健康'], ['life', '生活'], ['cleanandstorage', '生活智慧王'], ['100746|TOPIC-DIY', '裝潢'], ['fun', '鄉民'], ['entertainment', '娛樂'], ['travel', '旅遊'], ['TOPIC-TravelJapan', '日本旅遊情報']],
+SITES.lineToday = { tabs: [['top', '熱門'], ['finance', '理財'], ['100140', '鉅亨'], ['102394|103101', '經濟工商'], ['103214|100267', 'M平方'], ['100295', '今周刊'], ['101131', 'CMoney'], ['100422|100421|100423', '商周'], ['101170', '路透社'], ['100294', 'MoneyDJ'], ['104453|101006', '財訊'], ['100150|103088', '鏡週刊'], ['101427', 'CTWANT'], ['100237', '東森'], ['100167', 'TVBS'], ['100004|101886', '風傳媒'], ['100275|101201', '關鍵評論網'], ['global', '國際'], ['100003', '中央社'], ['TOPIC-USelection|2024election', '川普2.0'], ['worldtrend', '世界趨勢'], ['101074', 'CNN'], ['tech', '科技'], ['AI', 'AI'], ['100317', '數位時代'], ['100341', '科技新報'], ['101196', '科技報橘'], ['104322', '優分析'], ['104264', '產業定錨筆記'], ['100198', '經理人月刊'], ['101499', '德國之聲'], ['100462', '換日線'], ['100568|100158', '天下雜誌'], ['107474', '敏迪'], ['101031', '地球圖輯隊'], ['101934|100394|103227', '閱讀'], ['domestic', '國內'], ['TOPIC-BingeWatching', '追劇'], ['TOPIC-KoreaStar', '韓星最前線'], ['100008', '韓星網'], ['105376', '韓娛最前線'], ['health', '健康'], ['life', '生活'], ['cleanandstorage', '生活智慧王'], ['100746|TOPIC-DIY', '裝潢'], ['fun', '鄉民'], ['entertainment', '娛樂'], ['travel', '旅遊'], ['TOPIC-TravelJapan', '日本旅遊情報']],
   async list(tt, c) { const m = new Map();
     for (const t of tt.split('|')) {
       if (/[0-9]/.test(t)) lineItems((await Jp(`${lt}webapi/trending/cp/latest/listings/module:cp:${t}:5f4dd7e908b2af5b0e13bba1:0?offset=${(c.rr - 1) * 50}&length=50&country=tw&targetContent=ALL&cps=${t}:200`)).items, m);
+      else if (t === 'top') { if (c.rr > 1) { c.end = 1; continue; }
+        const r = lineWalk(await Jp(`${lt}_next/data/${await lineBid()}/tw/v3/tab/hot.json?tabs=hot`)); if (!r.length) throw new Error('LINE 熱門：找不到文章（請下載失敗樣本）'); lineItems(r, m); }
       else { const mods = (await linePage(t)).modules;
         const ids = mods.filter(d => ['LISTING', 'PIN_LISTING'].includes(d.source) && d.listings?.[0]?.id).map(d => d.listings[0].id), flows = mods.filter(d => d.source === 'FLOW' && d.flowSettingId);
         if (!ids.length && !flows.length) throw new Error('LINE 此分頁沒有文章清單模組（頁面結構已改版）');
@@ -765,14 +758,14 @@ SITES.note = { tabs: [['daily', '每日筆記'], ['idea', '點子'], ['speak', '
 ['daily', 'idea', 'speak'].forEach(k => SITES[k] = { tabs: [], async search(w) { return [{ raw: await notesHtml(await J(`${backendUrl}/note/search?category=${k}&q=${encodeURIComponent(w)}`)) }]; } });
 
 // ===== 共通旗標 =====
-['blk', 'boa', 'gsam', 'invesco', 'ishares', 'jpm', 'jpmpb', 'msnUS', 'mstar', 'ssga', 'substack', 'yahooTW'].forEach(k => SITES[k].tr = 1);
+['blk', 'boa', 'gsam', 'ishares', 'jpm', 'jpmpb', 'msnUS', 'mstar', 'ssga', 'substack', 'yahooTW'].forEach(k => SITES[k].tr = 1);
 ['apollo', 'mstar', 'substack', 'yahooTW', 'msnUS'].forEach(k => SITES[k].tl = 1);
 ['eastMoney', 'jin', 'sina', 'wscn'].forEach(k => SITES[k].cvt = 1);
 ['bii', 'blk', 'ishares', 'boa', 'jpm', 'jpmpb', 'cna', 'reuters'].forEach(k => SITES[k].noPage = 1);   // 無分頁來源：捲到底不再載入
 
 // ===== 首頁按鈕分組（名稱, 標籤）=====
 const GROUPS = [
-  [['lineToday', 'LINE'], ['yahooTW', '奇摩'], ['msnTW', 'MSN 台灣'], ['udn', '聯合'], ['cna', '中央社'], ['cnyes', '鉅亨'], ['wscn', '華爾街見聞'], ['reuters', '路透'], ['ctee', '工商'], ['udnMoney', '經濟'], ['businessToday', '今周刊'], ['businessWeekly', '商周'], ['wealth', '財訊'], ['bbc', 'BBC'], ['dw', '德國之聲'], ['bnext', '數位時代'], ['technews', '科技新報'], ['cnyeshao', '鉅亨號'], ['jin', '金十'], ['sina', '新浪'], ['eastMoney', '東方'], ['msnUS', 'MSN'], ['mstar', 'MStar'], ['isbl', 'ISABELNET'], ['apollo', 'Apollo'], ['blk', 'BlackRock'], ['ishares', 'iShares'], ['bii', 'BII'], ['jpm', 'JPM'], ['gsam', 'GSAM'], ['jpmpb', 'JPM PB'], ['boa', 'BOA'], ['ssga', 'SSGA'], ['invesco', 'Invesco'], ['substack', 'Substack'], ['liveABC', '每日'], ['note', '筆記']],
+  [['lineToday', 'LINE'], ['yahooTW', '奇摩'], ['msnTW', 'MSN 台灣'], ['udn', '聯合'], ['cna', '中央社'], ['cnyes', '鉅亨'], ['wscn', '華爾街見聞'], ['reuters', '路透'], ['ctee', '工商'], ['udnMoney', '經濟'], ['businessToday', '今周刊'], ['businessWeekly', '商周'], ['wealth', '財訊'], ['bbc', 'BBC'], ['dw', '德國之聲'], ['bnext', '數位時代'], ['technews', '科技新報'], ['cnyeshao', '鉅亨號'], ['jin', '金十'], ['sina', '新浪'], ['eastMoney', '東方'], ['msnUS', 'MSN'], ['mstar', 'MStar'], ['isbl', 'ISABELNET'], ['apollo', 'Apollo'], ['blk', 'BlackRock'], ['ishares', 'iShares'], ['bii', 'BII'], ['jpm', 'JPM'], ['gsam', 'GSAM'], ['jpmpb', 'JPM PB'], ['boa', 'BOA'], ['ssga', 'SSGA'], ['substack', 'Substack'], ['liveABC', '每日'], ['note', '筆記']],
   [['msnVideo', 'MSN'], ['yahooVideo', 'Yahoo'], ['wsjVideo', 'WSJ'], ['bbgVideo', 'Bloomberg']]];
 const FAQ = [['cnyes', '鉅亨', '盤後'], ['wscn', '華爾街見聞', '美股'], ['ctee', '工商', '美債'], ['udnMoney', '經濟日報', '日股'], ['udn', '聯合', 'ETF']];   // [站, 標題, 關鍵字]
 const SEARCH = [['lineToday', 'LINE'], ['yahooTW', '奇摩'], ['cna', '中央社'], ['cnyes', '鉅亨'], ['wscn', '華爾街見聞'], ['ctee', '工商'], ['wealth', '財訊'], ['udnMoney', '經濟日報'], ['businessToday', '今周刊'], ['businessWeekly', '商周'], ['daily', '筆記'], ['idea', '點子'], ['speak', '英文']];
@@ -785,11 +778,11 @@ const wide = matchMedia('(min-width:1100px)'), dark$ = matchMedia('(prefers-colo
 let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); };
 
 // ---------- 偏好 ----------
-const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
+const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), lh: store.get('lh', 185), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
 const isDark = () => pref.theme === 'dark' || (pref.theme === 'auto' && dark$.matches);
 function applyTheme() {
   const d = isDark(); html.dataset.theme = d ? 'dark' : 'light';
-  document.querySelector('meta[name=theme-color]').content = d ? '#0e1519' : '#eef2f3';
+  document.querySelector('meta[name=theme-color]').content = d ? '#2a2a2c' : '#f5edda';
   $('themeBtn').innerHTML = svg(d ? 'sun' : 'moon');
   document.querySelectorAll('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === pref.theme));
 }
@@ -797,9 +790,13 @@ function setScale(v, save = true) {
   pref.scale = Math.max(80, Math.min(200, Math.round(v / 5) * 5)); html.style.setProperty('--scale', pref.scale / 100);
   $('szRange').value = pref.scale; $('szVal').textContent = `${pref.scale}%${pref.scale === 100 ? '（預設）' : ''}`; if (save) store.set('scale', pref.scale);
 }
+function setLh(v, save = true) {
+  pref.lh = Math.max(140, Math.min(260, Math.round(v / 5) * 5)); html.style.setProperty('--lh', pref.lh / 100);
+  $('lhRange').value = pref.lh; $('lhVal').textContent = `${(pref.lh / 100).toFixed(2)}${pref.lh === 185 ? '（預設）' : ''}`; if (save) store.set('lh', pref.lh);
+}
 function setSwitch(id, key, attr) { const on = pref[key]; $(id).setAttribute('aria-checked', on); html.dataset[attr] = on ? 'on' : 'off'; }
 function applyPrefs() {
-  applyTheme(); setScale(pref.scale, false); html.dataset.font = pref.font;
+  applyTheme(); setScale(pref.scale, false); setLh(pref.lh, false); html.dataset.font = pref.font;
   document.querySelectorAll('#fontSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === pref.font));
   setSwitch('swDim', 'dim', 'dim'); setSwitch('swTr', 'autoTr', 'tr'); $('readCount').textContent = `已記錄 ${read.size} 篇`;
 }
@@ -867,7 +864,7 @@ function renderTabs() {
 }
 function enter(site, label) {
   const r = store.get('recent', []).filter(x => x[0] !== site); r.unshift([site, label]); store.set('recent', r.slice(0, 6));
-  if (!wide.matches) closeSheet($('srcSheet')); renderSources();
+  closeSheet($('srcSheet')); renderSources();
 }
 function openSite(site, label) {
   const sd = SITES[site]; Object.assign(S, { site, label, q: null, t: sd.tabs[0]?.[0] ?? '', tabLabel: sd.tabs[0]?.[1] ?? '' });
@@ -1043,6 +1040,8 @@ $('prefBtn').onclick = () => openSheet($('prefs'));
 $('themeBtn').onclick = () => { pref.theme = isDark() ? 'light' : 'dark'; store.set('theme', pref.theme); applyTheme(); };
 $('themeSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; pref.theme = b.dataset.v; store.set('theme', pref.theme); applyTheme(); };
 $('fontSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; pref.font = b.dataset.v; store.set('font', pref.font); applyPrefs(); };
+$('lhRange').oninput = e => setLh(+e.target.value);
+$('lhDown').onclick = () => setLh(pref.lh - 10); $('lhUp').onclick = () => setLh(pref.lh + 10); $('lhReset').onclick = () => setLh(185);
 $('szRange').oninput = e => setScale(+e.target.value);
 $('szDown').onclick = () => setScale(pref.scale - 10); $('szUp').onclick = () => setScale(pref.scale + 10); $('szReset').onclick = () => setScale(100);
 $('swDim').onclick = () => { pref.dim = !pref.dim; store.set('dim', pref.dim); applyPrefs(); };
@@ -1070,26 +1069,13 @@ addEventListener('keydown', e => {
 
 // ---------- 登入 ----------
 const post = (path, body, ms = 0) => { const c = new AbortController(); if (ms) setTimeout(() => c.abort(), ms); return fetch(backendUrl + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c.signal }); };
-const enterApp = () => { $('boot').hidden = true; $('gate').hidden = true; $('app').hidden = false; };
-async function submitCode() {
-  const err = $('codeErr'); err.hidden = true;
-  try {
-    const r = await post('/verify', { code: $('code').value });
-    if (r.ok) { localStorage.setItem('authToken', (await r.json()).token); enterApp(); toast('歡迎回來'); }
-    else { err.textContent = '密語不正確，請再試一次。'; err.hidden = false; }
-  } catch { err.textContent = '無法連線到伺服器。Render 可能正在喚醒，請等一分鐘再試。'; err.hidden = false; }
-}
-$('codeBtn').onclick = submitCode; $('code').addEventListener('keydown', e => e.key === 'Enter' && submitCode());
+const enterApp = () => { $('boot').hidden = true; $('app').hidden = false; };
 
 // ---------- 啟動 ----------
 document.querySelectorAll('i[data-i]').forEach(i => i.outerHTML = svg(i.dataset.i));
 applyPrefs(); renderSources(); renderSearchPane(); home();
 fetch(backendUrl + '/healthcheck').catch(() => { });      // 先喚醒 Render
-(async () => {
-  const tk = localStorage.getItem('authToken'); let ok = false;
-  if (tk) try { ok = (await (await post('/validate', { token: tk }, 8000)).json()).valid; } catch { ok = true; }   // 逾時/離線時先放行，後端仍會自行驗證
-  if (ok) enterApp(); else { $('boot').hidden = true; $('gate').hidden = false; $('code').focus(); }
-})();
+enterApp();
 
 // ===================== 來源診斷 =====================
 const diag = { rows: [], samples: {}, running: false };
