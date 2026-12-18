@@ -80,6 +80,12 @@ html[data-dim=on] .item.read:not(.open) .hd .title{color:var(--muted);font-weigh
 .item.open>.exp{grid-template-rows:1fr}
 .exp>.content{overflow:hidden;min-height:0}
 @media(min-width:900px){.exp{margin-left:9.9rem}}
+.share-row{margin:.4em 0 .2em}
+a.share{display:inline-flex;align-items:center;justify-content:center;width:38px;height:38px;border:1px solid var(--line);border-radius:50%;color:var(--muted);text-decoration:none;transition:color .15s,border-color .15s,background .15s}
+a.share .ic{width:18px;height:18px}
+a.share:hover,a.share:focus-visible{color:var(--accent);border-color:var(--accent);background:var(--surface)}
+.item.open .content{cursor:pointer}
+.item.open .content a,.item.open .content button,.item.open .content video{cursor:auto}
 .foot{padding:.5rem 0 .25rem}
 .ghost{border:1px solid var(--line);background:none;border-radius:10px;padding:7px 16px;font-size:.9rem;color:var(--muted)}
 .ghost:hover{color:var(--ink);border-color:var(--muted)}
@@ -331,6 +337,7 @@ const ICON = {
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', note: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
+  share: '<path d="M12 15V4M8 8l4-4 4 4M7 10H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>' };
 const svg = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
 
@@ -354,7 +361,7 @@ const q = (d, s) => d.querySelector(s);
 const qa = (d, s) => [...d.querySelectorAll(s)];
 const L = (el, origin) => new URL(el.getAttribute('href'), origin).href;   // 相對/絕對連結統一成絕對網址
 const U = (id, origin) => new URL(id, origin).href;
-const share = u => `<p class="text-end"><a href="${u}" target="_blank">分享</a></p><br>`;
+const share = u => `<p class="text-end share-row"><a class="share" href="${u}" target="_blank" rel="noopener" title="開啟原文" aria-label="開啟原文">${svg('share')}</a></p>`;
 const more = u => `<p><a href="${u}" target="_blank">繼續閱讀</a></p><br>`;
 const tm = s => `<p class="time">${s}</p>`;
 const tz = t => new Date(t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
@@ -999,7 +1006,7 @@ async function koTranslate(root) {
 let picked = '', pickedUrl = '', pickedId = '', pickedKind = '';
 const itemOf = n => (n?.nodeType === 3 ? n.parentElement : n)?.closest?.('.item');
 function nextShareLink(start) {
-  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, { acceptNode: n => n.tagName === 'A' && n.textContent.trim() === '分享' && n.href ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, { acceptNode: n => n.tagName === 'A' && n.classList.contains('share') && n.href ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
   w.currentNode = start; return w.nextNode() ? w.currentNode.href : null;
 }
 const imgSrc = el => el.tagName === 'IMG' ? `<img src="${el.src}">` : el.querySelector?.('img') ? `<img src="${el.querySelector('img').src}">` : el.tagName.toUpperCase() === 'SVG' ? el.outerHTML : `<a href="${nextShareLink(el)}">原文連結</a>`;
@@ -1036,6 +1043,8 @@ document.addEventListener('click', e => {
   const im = isImg(t) && t.closest('.content,#modalBody');
   if (im && !t.closest('#modal .big')) { pickedKind = 'img'; picked = imgSrc(t); pickedUrl = nextShareLink(t) || ''; pickedId = itemOf(t)?.dataset.id || ''; fab(true); }
   else if (!getSelection().toString().trim() && !t.closest('#fab')) fab(false);
+  const ct = t.closest('#list .content');
+  if (ct && !im && !getSelection().toString().trim() && !t.closest('a,button,input,textarea,select,video,audio,iframe,svg,[data-act]')) { const it = ct.closest('.item.open'); if (it) toggle(it); }
   const hd = t.closest('#list .hd'); if (hd) toggle(hd.parentElement);
 });
 listEl.addEventListener('keydown', e => { const hd = e.target.closest?.('.hd'); if (hd && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(hd.parentElement); } });
