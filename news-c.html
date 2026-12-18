@@ -139,7 +139,8 @@ html[data-tr=off] .tr,html[data-tr=off] .tr-t{display:none}
 .ph{display:flex;align-items:center;gap:8px;padding:10px 10px 6px 14px;flex:none}
 .pb{overflow-y:auto;padding:6px 16px 20px;flex:1;overscroll-behavior:contain}
 .seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--bg);gap:2px}
-.seg button{border:0;background:none;padding:6px 14px;border-radius:8px;font-size:.9rem;color:var(--muted)}
+.seg button{display:inline-flex;align-items:center;gap:6px;border:0;background:none;padding:6px 14px;border-radius:8px;font-size:.9rem;color:var(--muted)}
+.seg .ic{width:16px;height:16px}
 .seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
 .field{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);outline-offset:0}
 .field:focus{border-color:var(--accent);outline:none}
@@ -172,7 +173,8 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
 
 @media(min-width:720px){
   .sheet.right .panel{left:auto;right:16px;top:calc(var(--top) + 6px);bottom:auto;width:360px;border-radius:14px;transform:translateY(-8px);opacity:0;transition:transform .2s,opacity .2s}
-  .sheet.right.open .panel{opacity:1}
+  .sheet.right.open .panel{opacity:1;transform:none}
+  .sheet.left.open .panel{transform:none}
   .sheet.left .panel{right:auto;top:0;width:340px;height:100dvh;border-radius:0 16px 16px 0;transform:translateX(-100%)}
 }
 /* 桌機寬螢幕：來源列常駐左側 */
@@ -259,7 +261,7 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
     <div class="ph"><b style="flex:1;font-family:var(--serif)">閱讀設定</b><button class="icon" data-close aria-label="關閉"><i data-i="close"></i></button></div>
     <div class="pb">
       <div class="grp" style="margin-top:.2rem">外觀</div>
-      <div class="seg" id="themeSeg"><button data-v="auto">跟隨系統</button><button data-v="light">平靜</button><button data-v="dark">安靜</button></div>
+      <div class="seg" id="themeSeg"><button data-v="auto">跟隨系統</button><button data-v="light"><i data-i="sun"></i>淺色</button><button data-v="dark"><i data-i="moon"></i>深色</button></div>
       <div class="grp">閱讀字體大小</div>
       <div class="size"><button class="icon" id="szDown" aria-label="縮小">A-</button><input id="szRange" type="range" min="80" max="200" step="5" aria-label="字體大小"><button class="icon" id="szUp" aria-label="放大">A+</button></div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem"><span class="hint" id="szVal"></span><button class="ghost" id="szReset" style="padding:3px 12px">重設</button></div>
@@ -450,10 +452,14 @@ SITES.cnyeshao = { tabs: [['W_1', '最新'], ['W_2', '推薦'], ['W_8', '美股'
     if (!tok) { let last; for (const id of ['2147483647', '0']) { const cand = btoa(`${t}|${ticks}|${id}`), r = await req(cand); if (!r.error) { tok = cand; break; } last = r.error.message; } if (!tok) throw new Error('鉅亨號 API：' + last); }
     for (let i = 0; i < k; i++) { const s = await req(tok);
       if (s.error) throw new Error('鉅亨號 API：' + s.error.message);
-      s.payload.Root.Page_文章.List_文章.forEach(h => out.push({ id: String(h.文章Id), title: h.標題 || '【詳內文】', cls: 'fs12', body: tm(`${tz(h.排序時間)} | ${h._號.名稱}`) + (h.Rendered_內容 ? h.Rendered_內容.replace(/ src=\/download_image.ashx[\s\S]*? fid="/g, ' src="https://hao.cnyes.com/download_image.ashx?file=') : `<p>${esc(h.摘要 || '').replace(/\n/g, '<br>')}</p>`) + share('https://hao.cnyes.com/post/' + h.文章Id) }));
+      s.payload.Root.Page_文章.List_文章.forEach(h => { const sub = `${tz(h.排序時間)} | ${h._號.名稱}`, post = 'https://hao.cnyes.com/post/' + h.文章Id;
+        out.push(h.Rendered_內容 ? { id: String(h.文章Id), title: h.標題 || '【詳內文】', cls: 'fs12', body: tm(sub) + h.Rendered_內容.replace(/ src=\/download_image.ashx[\s\S]*? fid="/g, ' src="https://hao.cnyes.com/download_image.ashx?file=') + share(post) }
+          : { id: String(h.文章Id), title: h.標題 || '【詳內文】', sub, cls: 'fs12' }); });
       tok = findTok(s.payload) || ''; if (!tok) break; }
     c.cursor = tok; if (!tok) c.end = 1;
-    return out; } };
+    return out; },
+  async content(id) { const u = 'https://hao.cnyes.com/post/' + id, a = q(await Dp(u), 'article'); if (!a) throw new Error('找不到 <article>（頁面可能需登入或由前端動態產生）');
+    return a.outerHTML.replace(/ src=\/download_image.ashx[\s\S]*? fid="/g, ' src="https://hao.cnyes.com/download_image.ashx?file=').replaceAll('src="/', 'src="https://hao.cnyes.com/').replace(/\sdata-src="/g, ' src="') + share(u); } };
 
 const ct = 'https://www.ctee.com.tw';
 SITES.ctee = { tabs: [['livenews/ctee/', '即時'], ['category/finance/', '要聞'], ['category/stock/', '證券'], ['category/finance/', '金融'], ['category/wealth/', '理財'], ['category/industry/', '產業'], ['category/house/', '房市'], ['category/world/', '國際'], ['category/view/', '觀點'], ['category/bookstore/', '書房'], ['category/lohas/', '樂活']],
