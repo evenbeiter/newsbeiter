@@ -1,0 +1,1090 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#eef2f3">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" type="image/png" href="icons/icon-32.png">
+<link rel="apple-touch-icon" href="icons/icon.png">
+<title>News</title>
+<script>
+// 在畫面繪製前套用外觀設定，避免閃白
+(()=>{try{const g=k=>{const v=localStorage.getItem('nb.'+k);return v===null?null:JSON.parse(v)},m=g('theme')||'auto',r=document.documentElement;
+r.dataset.theme=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light';
+r.style.setProperty('--scale',(g('scale')||100)/100);r.dataset.font=g('font')||'sans';r.dataset.dim=g('dim')===false?'off':'on';r.dataset.tr=g('autoTr')===false?'off':'on'}catch{}})();
+</script>
+<style>
+:root{
+  --bg:#eef2f3;--surface:#f9fbfb;--ink:#13222a;--muted:#5d6f78;--line:#d3dcdf;--accent:#0e6f66;--accent-soft:#d9ece8;--on-accent:#fff;--warn:#b4472b;
+  --ui:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+  --serif:"Noto Serif TC","Songti TC","Source Han Serif TC","PMingLiU",Georgia,serif;
+  --scale:1;--read:var(--ui);--top:52px;
+  color-scheme:light}
+html[data-theme=dark]{--bg:#0e1519;--surface:#151e24;--ink:#dde6e8;--muted:#8a9aa2;--line:#25323a;--accent:#6fd0bd;--accent-soft:#17352f;--on-accent:#06201b;--warn:#f0906f;color-scheme:dark}
+html[data-font=serif]{--read:var(--serif)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--ui);line-height:1.5;overscroll-behavior-y:none}
+body.lock{overflow:hidden}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:6px}
+::selection{background:var(--accent-soft)}
+
+/* ---------- 版型 ---------- */
+.shell{min-height:100dvh}
+.main{max-width:880px;margin:0 auto;min-height:100dvh}
+.top{position:sticky;top:0;z-index:30;height:var(--top);display:flex;align-items:center;gap:2px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line)}
+@supports (backdrop-filter:blur(8px)){.top,.tabs{background:color-mix(in srgb,var(--bg) 86%,transparent);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}}
+.crumb{flex:1;min-width:0;padding:0 8px;font-family:var(--serif);font-weight:700;font-size:1.05rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.crumb small{font-family:var(--ui);font-weight:400;font-size:.85rem;color:var(--muted);margin-left:.5em}
+.icon{width:40px;height:40px;display:grid;place-items:center;flex:none;border:0;background:none;border-radius:10px;color:var(--ink)}
+.icon:hover{background:var(--accent-soft)}
+.ic{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.tabs{position:sticky;top:var(--top);z-index:20;display:flex;gap:4px;overflow-x:auto;padding:8px max(12px,env(safe-area-inset-left));background:var(--bg);border-bottom:1px solid var(--line);scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;padding:6px 13px;border:0;border-radius:999px;background:none;color:var(--muted);font-size:.9rem;white-space:nowrap}
+.tab:hover{color:var(--ink)}
+.tab.on{background:var(--ink);color:var(--bg)}
+.pill{display:flex;align-items:center;gap:6px;padding:4px 4px 4px 13px;border-radius:999px;background:var(--accent-soft);font-size:.9rem;flex:none}
+.pill button{border:0;background:none;display:grid;place-items:center;width:26px;height:26px;border-radius:50%}
+.pill button:hover{background:var(--surface)}
+#list{padding:6px max(16px,env(safe-area-inset-left)) 96px max(20px,env(safe-area-inset-left))}
+
+/* ---------- 快訊流 ---------- */
+.item{position:relative;border-left:2px solid var(--line);padding:.95rem 0 .95rem 1.05rem;margin-bottom:2px;scroll-margin-top:calc(var(--top) + 52px);transition:border-color .2s}
+.item::before{content:"";position:absolute;left:-5px;top:1.55rem;width:8px;height:8px;border-radius:50%;background:var(--accent);transition:opacity .2s,transform .2s}
+.item.read::before{opacity:0;transform:scale(.4)}
+html[data-dim=off] .item.read::before{opacity:1;transform:none}
+.item.open{border-left-color:var(--accent)}
+.hd{display:grid;gap:.3rem;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hd .title,.title{margin:0;font-family:var(--serif);font-weight:700;font-size:calc(1.0625rem*var(--scale));line-height:1.55;letter-spacing:.01em;color:var(--ink);transition:color .15s}
+.hd .title[data-t]{}
+html[data-dim=on] .item.read:not(.open) .hd .title{color:var(--muted);font-weight:500}
+@media(hover:hover){.hd:hover .title{color:var(--accent)}}
+.time{margin:0;font-size:calc(.8125rem*var(--scale));color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums;line-height:1.5}
+.hd img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--line);margin-bottom:.2rem}
+.item[data-m3u8].open .hd img,.item[data-hs].open .hd .time{display:none}
+.tr-t{font-size:calc(.95rem*var(--scale));color:var(--muted);margin:.2rem 0 0;line-height:1.55}
+@media(min-width:900px){
+  .main{padding-left:0}
+  .hd{grid-template-columns:8.5rem 1fr;column-gap:1.4rem}
+  .hd>.time{grid-column:1;grid-row:1;text-align:right;padding-top:.28em}
+  .hd>:not(.time){grid-column:2}
+}
+.exp{display:grid;grid-template-rows:0fr;transition:grid-template-rows .26s ease}
+.item.open>.exp{grid-template-rows:1fr}
+.exp>.content{overflow:hidden;min-height:0}
+@media(min-width:900px){.exp{margin-left:9.9rem}}
+.foot{padding:.5rem 0 .25rem}
+.ghost{border:1px solid var(--line);background:none;border-radius:10px;padding:7px 16px;font-size:.9rem;color:var(--muted)}
+.ghost:hover{color:var(--ink);border-color:var(--muted)}
+
+/* ---------- 內文 ---------- */
+.prose{font-family:var(--read);font-size:calc(1.0625rem*var(--scale));line-height:1.85;padding-top:.8rem;overflow-wrap:anywhere;word-break:break-word}
+html[data-font=serif] .prose{line-height:1.95}
+.prose p{margin:0 0 1.05em}
+.prose h1,.prose h2,.prose h3,.prose h4{font-family:var(--serif);line-height:1.45;margin:1.6em 0 .55em;font-size:1.15em}
+.prose a{color:var(--accent);text-underline-offset:3px}
+.prose img{display:block;max-width:100%;height:auto;margin:.9em auto;border-radius:10px}
+.prose video{display:block;width:100%;border-radius:10px;background:#000}
+.prose iframe{width:100%!important;aspect-ratio:16/9;height:auto!important;border:0;border-radius:10px}
+.prose iframe[id^="bii-flourish"]{aspect-ratio:1.5}
+.prose table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;font-size:.9em;margin:1em 0}
+.prose th,.prose td{border:1px solid var(--line);padding:.4em .6em}
+.prose blockquote{margin:1em 0;padding:.1em 0 .1em 1em;border-left:3px solid var(--line);color:var(--muted)}
+.prose pre{overflow:auto;padding:.8em;background:var(--surface);border-radius:8px;font-size:.85em}
+.prose ul,.prose ol{padding-left:1.4em}
+.prose figure{margin:1em 0}
+.prose figcaption,.fs10{font-size:.85em;color:var(--muted)}
+.prose .title{font-size:1em}
+.prose .time{display:block;margin:0 0 .8em}
+.tr{margin:-.4em 0 1.1em;padding:.05em 0 .05em .85em;border-left:3px solid var(--accent);color:var(--ink);opacity:.88}
+html[data-tr=off] .tr,html[data-tr=off] .tr-t{display:none}
+.note-block{padding:.8rem 0;border-bottom:1px solid var(--line)}
+.btn-light,.copy-note-btn{display:inline-grid;place-items:center;border:0;background:none;color:var(--muted);padding:6px;border-radius:8px}
+.btn-light:hover,.copy-note-btn:hover{background:var(--accent-soft);color:var(--ink)}
+.text-end{text-align:right}.fw-bold{font-weight:700}.fw-normal{font-weight:400}.fs09em{font-size:.9em}.prose.fs12{font-size:calc(.95rem*var(--scale))}
+.d-inline-block{display:inline-block}.py-3{padding:1rem 0}.pb-2{padding-bottom:.5rem}.pb-0,.p-0{padding:0}.p-1{padding:.25rem}
+.d-flex{display:flex}.justify-content-between{justify-content:space-between}.align-items-center{align-items:center}.gap-0{gap:0}.position-relative{position:relative}
+/* 各站廣告 / 雜訊 */
+.prose :is(#article-side-rail,.bbc-geybui,.bbc-1151pbn.ebmt73l0,button.transcript-title,.caas-attr,.caas-da,.caas-header,.caas-readmore,.coffee-btn-wrapper,div.body-tabs-data,.div-gpt-ad-cnyes_news_article_middle_2,div[data-componentname="Standard Banner"],div[data-componentname="Navigation List"],div[data-componentname="Image Cta"],div[data-componentname="Related Materials"],.edn-ads--inlineAds,form.subscription-widget-subscribe,.gmailNews,.googlenews_Content,.Google-special,h2 svg,img[src*="face/emoji"],.inline-ads,.js-advertise.ad-content,.mw-editsection,.pg.red,.raise_block,div[data-e2e^="youtube-embed"],.reflist,section[data-e2e="recommendations-heading"],.social-media-share-container,.SubscriptionInner.mySubscriptionInner,.tooltip-wrap.toggle_button_click,.udn-ads,.user-controls-container.print-no,#bmc-tn-modal,#inside_AD,#pumpkin_159,#references-NoteFoot,#sda-moments-iframe,#sf_div-gpt-ad-1599104924568-0-1,[class*="logo-PsAlMQQF"],[class*="logo-ocURKVwI"]){display:none!important}
+
+/* ---------- 狀態 ---------- */
+.state{padding:3.5rem 0 2rem;color:var(--muted)}
+.state h2{font-family:var(--serif);font-size:1.15rem;color:var(--ink);margin:0 0 .4rem}
+.state p{margin:0 0 1rem;max-width:32em}
+.solid{border:0;background:var(--accent);color:var(--on-accent);border-radius:10px;padding:8px 18px;font-weight:600}
+.sk{padding:1rem 0 1rem 1.05rem;border-left:2px solid var(--line)}
+.sk i{display:block;height:.95rem;border-radius:6px;margin:.55rem 0;background:linear-gradient(90deg,var(--line),var(--surface),var(--line));background-size:200% 100%;animation:sh 1.3s linear infinite}
+.sk i:nth-child(2){width:70%}.sk i:nth-child(3){width:30%;height:.7rem}
+@keyframes sh{to{background-position:-200% 0}}
+.endmark{padding:1.5rem 0;text-align:center;font-size:.85rem;color:var(--muted)}
+.spin{width:22px;height:22px;margin:1.5rem auto;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:rot .8s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+
+/* ---------- 來源 / 設定面板 ---------- */
+.sheet{position:fixed;inset:0;z-index:50;visibility:hidden;transition:visibility 0s .24s}
+.sheet.open{visibility:visible;transition:none}
+.sheet-bg{position:absolute;inset:0;background:rgba(6,12,15,.5);opacity:0;transition:opacity .22s}
+.sheet.open .sheet-bg{opacity:1}
+.panel{position:absolute;left:0;right:0;bottom:0;display:flex;flex-direction:column;height:min(88dvh,720px);background:var(--surface);border:1px solid var(--line);border-radius:18px 18px 0 0;transform:translateY(100%);transition:transform .24s cubic-bezier(.2,.8,.2,1);padding-bottom:env(safe-area-inset-bottom)}
+.sheet.right .panel{height:auto;max-height:88dvh}
+.sheet.open .panel{transform:none}
+.ph{display:flex;align-items:center;gap:8px;padding:10px 10px 6px 14px;flex:none}
+.pb{overflow-y:auto;padding:6px 16px 20px;flex:1;overscroll-behavior:contain}
+.seg{display:inline-flex;padding:3px;border-radius:11px;background:var(--bg);gap:2px}
+.seg button{border:0;background:none;padding:6px 14px;border-radius:8px;font-size:.9rem;color:var(--muted)}
+.seg button.on{background:var(--surface);color:var(--ink);box-shadow:0 0 0 1px var(--line)}
+.field{width:100%;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg);outline-offset:0}
+.field:focus{border-color:var(--accent);outline:none}
+.grp{margin:1.1rem 0 .4rem;font-size:.85rem;color:var(--muted);font-weight:600}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.cw{display:inline-flex;align-items:center;border:1px solid var(--line);border-radius:999px;background:var(--bg);overflow:hidden}
+.cw.on{border-color:var(--accent);background:var(--accent-soft)}
+.chip{border:0;background:none;padding:6px 6px 6px 13px;font-size:.92rem;border-radius:999px}
+.chip.solo{padding:6px 13px;border:1px solid var(--line);background:var(--bg)}
+.chip.solo.on{border-color:var(--accent);background:var(--accent-soft)}
+.pin{border:0;background:none;width:30px;height:30px;display:grid;place-items:center;color:var(--muted);opacity:.55}
+.pin .ic{width:15px;height:15px}
+.pin.on{color:var(--accent);opacity:1}.pin.on .ic{fill:currentColor}
+.pin:hover{opacity:1}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border-bottom:0}
+.row b{font-weight:600;display:block}.row small{color:var(--muted)}
+.sw{position:relative;width:46px;height:28px;flex:none;border:0;border-radius:99px;background:var(--line);transition:background .2s}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:var(--surface);transition:transform .2s;box-shadow:0 1px 3px rgba(0,0,0,.3)}
+.sw[aria-checked=true]{background:var(--accent)}.sw[aria-checked=true]::after{transform:translateX(18px)}
+.size{display:flex;align-items:center;gap:10px;margin:.5rem 0 .3rem}
+.size input{flex:1;accent-color:var(--accent);min-width:0}
+.size .icon{width:36px;height:36px;font-family:var(--serif);font-weight:700}
+.sample{padding:.7rem .9rem;border-radius:12px;background:var(--bg);font-family:var(--read);font-size:calc(1.0625rem*var(--scale));line-height:1.8}
+.hint{font-size:.82rem;color:var(--muted);line-height:1.9}
+@media(hover:none){.kbdhint{display:none}}
+.kbdhint{overflow-wrap:anywhere}
+kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
+
+@media(min-width:720px){
+  .sheet.right .panel{left:auto;right:16px;top:calc(var(--top) + 6px);bottom:auto;width:360px;border-radius:14px;transform:translateY(-8px);opacity:0;transition:transform .2s,opacity .2s}
+  .sheet.right.open .panel{opacity:1}
+  .sheet.left .panel{right:auto;top:0;width:340px;height:100dvh;border-radius:0 16px 16px 0;transform:translateX(-100%)}
+}
+/* 桌機寬螢幕：來源列常駐左側 */
+@media(min-width:1100px){
+  .shell{display:grid;grid-template-columns:300px minmax(0,1fr)}
+  #srcSheet{position:sticky;top:0;inset:auto;height:100dvh;z-index:10;visibility:visible;transition:none}
+  #srcSheet .sheet-bg,#menuBtn,#srcSheet .ph .icon,.home .only-small{display:none}
+  #srcSheet .panel{position:static;transform:none;width:auto;height:100dvh;border:0;border-right:1px solid var(--line);border-radius:0}
+  .main{width:100%;max-width:900px}
+}
+@media(max-width:1099px){.home .only-wide{display:none}}
+
+/* ---------- 對話視窗（彈出內文 / 圖片）---------- */
+.modal .panel{height:100dvh;border-radius:0;border:0}
+.modal .pb{padding:4px max(18px,env(safe-area-inset-left)) 40px}
+.modal .pb img.big{display:block;max-width:100%;max-height:80dvh;margin:auto;object-fit:contain}
+@media(min-width:720px){.modal .panel{left:50%;right:auto;top:5dvh;bottom:auto;width:min(780px,92vw);height:90dvh;border-radius:16px;border:1px solid var(--line);transform:translate(-50%,16px);opacity:0;transition:transform .22s,opacity .22s}
+  .modal.open .panel{transform:translate(-50%,0);opacity:1}}
+
+/* ---------- 浮動按鈕 / 提示 ---------- */
+.fab{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom));z-index:40;display:flex;gap:4px;padding:5px;border-radius:999px;background:var(--ink);color:var(--bg);transform:translate(-50%,0);transition:transform .2s,opacity .2s}
+.fab[hidden]{display:flex!important;transform:translate(-50%,140%);opacity:0;pointer-events:none}
+.fab button{display:flex;align-items:center;gap:6px;border:0;background:none;color:inherit;padding:8px 16px;border-radius:999px;font-size:.92rem}
+.fab button:hover{background:rgba(127,127,127,.25)}
+.up{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:35;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;transition:opacity .2s,transform .2s}
+.up[hidden]{display:grid!important;opacity:0;transform:translateY(12px);pointer-events:none}
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;max-width:min(90vw,420px);padding:10px 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:.92rem;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.2s}
+.toast.show{transform:translate(-50%,0);opacity:1}
+
+/* ---------- 登入 ---------- */
+.gate{min-height:100dvh;display:grid;place-items:center;padding:24px}
+.gate form{width:min(100%,360px)}
+.gate h1{font-family:var(--serif);font-size:1.5rem;margin:0 0 1.2rem}
+.gate .field{margin-bottom:.8rem}
+.gate .solid{width:100%;padding:11px}
+.err{color:var(--warn);margin:.6rem 0 0;font-size:.92rem}
+.boot{position:fixed;inset:0;display:grid;place-items:center}
+
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{transition-duration:.01ms!important;animation-duration:.01ms!important;scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+
+<div id="boot" class="boot"><div class="spin"></div></div>
+
+<main id="gate" class="gate" hidden>
+  <form onsubmit="return false">
+    <h1>請輸入通關密語</h1>
+    <input id="code" class="field" type="password" placeholder="通關密語" autocomplete="current-password" aria-label="通關密語">
+    <button id="codeBtn" class="solid" type="submit">進入</button>
+    <p id="codeErr" class="err" hidden>密語不正確，請再試一次。</p>
+  </form>
+</main>
+
+<div id="app" class="shell" hidden>
+  <aside id="srcSheet" class="sheet left" aria-label="來源">
+    <div class="sheet-bg" data-close></div>
+    <section class="panel">
+      <div class="ph">
+        <div class="seg" id="srcSeg"><button class="on" data-seg="sites">來源</button><button data-seg="search">搜尋</button></div>
+        <span style="flex:1"></span>
+        <button class="icon" data-close aria-label="關閉"><i data-i="close"></i></button>
+      </div>
+      <div class="pb" id="paneSites">
+        <input id="filter" class="field" type="search" placeholder="篩選來源" aria-label="篩選來源">
+        <div id="srcList"></div>
+      </div>
+      <div class="pb" id="paneSearch" hidden>
+        <input id="q" class="field" type="search" placeholder="輸入關鍵字，再點選要搜尋的網站" aria-label="搜尋關鍵字" enterkeyhint="search">
+        <div class="grp">常用關鍵字</div><div class="chips" id="faqChips"></div>
+        <div class="grp">搜尋網站</div><div class="chips" id="siteChips"></div>
+      </div>
+    </section>
+  </aside>
+
+  <div class="main">
+    <header class="top">
+      <button class="icon" id="menuBtn" aria-label="開啟來源列表"><i data-i="menu"></i></button>
+      <div class="crumb" id="crumb">News</div>
+      <button class="icon" id="searchBtn" aria-label="搜尋"><i data-i="search"></i></button>
+      <button class="icon" id="themeBtn" aria-label="切換淺色或深色"><i data-i="moon"></i></button>
+      <button class="icon" id="prefBtn" aria-label="閱讀設定"><i data-i="type"></i></button>
+    </header>
+    <nav class="tabs" id="tabs" hidden aria-label="分類"></nav>
+    <div id="list"></div>
+  </div>
+</div>
+
+<div id="prefs" class="sheet right" aria-label="閱讀設定">
+  <div class="sheet-bg" data-close></div>
+  <section class="panel">
+    <div class="ph"><b style="flex:1;font-family:var(--serif)">閱讀設定</b><button class="icon" data-close aria-label="關閉"><i data-i="close"></i></button></div>
+    <div class="pb">
+      <div class="grp" style="margin-top:.2rem">外觀</div>
+      <div class="seg" id="themeSeg"><button data-v="auto">跟隨系統</button><button data-v="light">淺色</button><button data-v="dark">深色</button></div>
+      <div class="grp">閱讀字體大小</div>
+      <div class="size"><button class="icon" id="szDown" aria-label="縮小">A-</button><input id="szRange" type="range" min="80" max="200" step="5" aria-label="字體大小"><button class="icon" id="szUp" aria-label="放大">A+</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.6rem"><span class="hint" id="szVal"></span><button class="ghost" id="szReset" style="padding:3px 12px">重設</button></div>
+      <div class="sample">美股收盤走高，台股 ETF 單日資金淨流入。</div>
+      <div class="grp">內文字型</div>
+      <div class="seg" id="fontSeg"><button data-v="sans">黑體</button><button data-v="serif">明體</button></div>
+      <div style="margin-top:.8rem">
+        <div class="row"><div><b>淡化已讀</b><small>已開啟過的文章標題變淡</small></div><button class="sw" id="swDim" role="switch" aria-label="淡化已讀"></button></div>
+        <div class="row"><div><b>自動翻譯英文</b><small>捲到才翻譯，關閉可省 API 用量</small></div><button class="sw" id="swTr" role="switch" aria-label="自動翻譯"></button></div>
+        <div class="row"><div><b>已讀紀錄</b><small id="readCount"></small></div><button class="ghost" id="clearRead">清除</button></div>
+      </div>
+      <p class="hint kbdhint" style="margin-top:1rem"><kbd>/</kbd> 搜尋　<kbd>j</kbd> <kbd>k</kbd> 上一則、下一則　<kbd>+</kbd> <kbd>-</kbd> 字體　<kbd>Esc</kbd> 關閉</p>
+    </div>
+  </section>
+</div>
+
+<div id="modal" class="sheet modal" aria-label="內文">
+  <div class="sheet-bg" data-close></div>
+  <section class="panel">
+    <div class="ph"><span style="flex:1"></span><button class="icon" data-close aria-label="關閉"><i data-i="close"></i></button></div>
+    <div class="pb"><div id="modalBody" class="prose"></div></div>
+  </section>
+</div>
+
+<div id="fab" class="fab" hidden>
+  <button data-note="daily"><i data-i="note"></i>存為筆記</button>
+  <button data-note="idea"><i data-i="bulb"></i>存為點子</button>
+</div>
+<button id="up" class="up" hidden aria-label="回到頂端"><i data-i="up"></i></button>
+<div id="toast" class="toast" role="status"></div>
+
+<script>
+// ===== News — 單檔版（外觀＋邏輯）。來源引擎在下方 sites 區段 =====
+const backendUrl = 'https://newsbeiter.onrender.com';
+const preStr = `${backendUrl}/api/fetch?url=`;
+const TR_KEY = 'AIzaSyATBXajvzQLTDHEQbcpq0Ihe0vWDHmO520';   // Google 翻譯公開金鑰（沿用原本；建議之後改走後端）
+const RM_IMG_STYLE = 'img, figure, figure.caas-figure div.caas-figure-with-pb, .bbc-17ytifv, .bbc-j1srjl, .bbc-2fjy3x, .caas-img-container, .caas-img-loader, .col-xs-12 div.video-js.plyr__video-embed iframe';
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;');
+const cnTest = s => /[\u4E00-\u9FFF\u3400-\u4DBF\uF900-\uFAFF]/.test(s);
+const decodeHTMLEntities = s => { const t = document.createElement('textarea'); t.innerHTML = s; return t.value; };
+const store = {
+  get(k, d) { try { const v = localStorage.getItem('nb.' + k); return v === null ? d : JSON.parse(v); } catch { return d; } },
+  set(k, v) { try { localStorage.setItem('nb.' + k, JSON.stringify(v)); } catch { } } };
+
+// ---------- 外部函式庫：用到才載入 ----------
+const LIBS = { opencc: 'opencc-js@1.0.5/dist/umd/cn2t.js', marked: 'marked@12.0.2/marked.min.js', hls: 'hls.js@1.5.13/dist/hls.min.js', heic: 'heic2any@0.0.4/dist/heic2any.min.js' };
+const _lib = {};
+const lib = n => _lib[n] ??= new Promise((ok, no) => {
+  const s = document.createElement('script'); s.src = 'https://cdn.jsdelivr.net/npm/' + LIBS[n]; s.onload = ok;
+  s.onerror = () => { delete _lib[n]; no(new Error('載入失敗：' + n)); }; document.head.append(s); });
+let _cc; const s2t = t => (_cc ??= OpenCC.Converter({ from: 'cn', to: 'twp' }))(t);
+const convertTextInsideTags = el => el.childNodes.forEach(n => n.nodeType === 3 ? n.nodeValue = s2t(n.nodeValue) : n.nodeType === 1 && convertTextInsideTags(n));
+const isImg = el => el instanceof Element && (['IMG', 'SVG', 'FIGURE', 'PICTURE', 'CANVAS'].includes(el.tagName.toUpperCase()) || (el.tagName === 'A' && el.querySelector('img')) || el.getAttribute('role') === 'img');
+
+// ---------- 圖示 ----------
+const ICON = {
+  menu: '<path d="M4 6h16M4 12h16M4 18h16"/>', search: '<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/>', type: '<path d="M4 7V5h16v2M12 5v14M9 19h6"/>',
+  up: '<path d="M12 19V5M5 12l7-7 7 7"/>', close: '<path d="M6 6l12 12M18 6L6 18"/>',
+  star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
+  copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+  download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', note: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
+  bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>' };
+const svg = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+
+async function attachHls(v, url, play) {
+  if (v.canPlayType('application/vnd.apple.mpegurl')) { v.src = url; if (play) v.play().catch(() => { }); return; }
+  try { await lib('hls'); } catch { return toast('影片播放器載入失敗'); }
+  if (!Hls.isSupported()) return toast('此瀏覽器不支援 HLS 影片');
+  const h = new Hls(); h.loadSource(url); h.attachMedia(v); if (play) h.on(Hls.Events.MANIFEST_PARSED, () => v.play().catch(() => { }));
+}
+
+// ===================== 來源引擎 =====================
+const SITES = {};
+const P = u => preStr + encodeURIComponent(u);                       // 經後端代理
+const T = (u, o) => fetch(u, o).then(r => r.text());
+const J = (u, o) => fetch(u, o).then(r => r.json());
+const D = s => new DOMParser().parseFromString(s, 'text/html');
+const Dp = async (u, o) => D(await T(P(u), o));                      // 代理後的 DOM
+const Jp = (u, o) => J(P(u), o);
+const POST = (b, json) => ({ method: 'POST', headers: { 'Content-Type': json ? 'application/json' : 'application/x-www-form-urlencoded' }, body: json ? JSON.stringify(b) : new URLSearchParams(b) });
+const q = (d, s) => d.querySelector(s);
+const qa = (d, s) => [...d.querySelectorAll(s)];
+const L = (el, origin) => new URL(el.getAttribute('href'), origin).href;   // 相對/絕對連結統一成絕對網址
+const U = (id, origin) => new URL(id, origin).href;
+const share = u => `<p class="text-end"><a href="${u}" target="_blank">分享</a></p><br>`;
+const more = u => `<p><a href="${u}" target="_blank">繼續閱讀</a></p><br>`;
+const tm = s => `<p class="time">${s}</p>`;
+const tz = t => new Date(t).toLocaleString('zh-TW', { timeZone: 'Asia/Taipei' });
+const EMB = backendUrl + '/embed?url=';
+const pure = (s, origin) => s.replace(/ class="[\s\S]*?"/g, '').replaceAll('data-src="', 'src="').replace(/srcset="[\s\S]*?"/g, '').replaceAll('src="/', `src="${origin}/`);
+const mp4 = (str, a) => { const m = str.match(/contentUrl":"[\s\S]*?.mp4"/g); return m ? a.replace('<video', `<video playsinline src="${EMB}${m[0].replace('contentUrl":"', '')}`) : a; };
+
+SITES.apollo = { tabs: [['', 'Latest']], tl: 1, tr: 1,
+  async list(t, c) { const d = await Dp(`https://www.apolloacademy.com/the-daily-spark/?query-15-page=${c.rr}`);
+    return qa(d, '.entry-content.wp-block-post-content').map(h => { const a = h.parentElement.previousElementSibling, l = L(q(a, 'h2').children[0], 'https://www.apolloacademy.com');
+      return { id: l, title: q(a, 'h2').textContent, body: tm(q(a, 'time').textContent) + h.outerHTML + share(l) }; }); } };
+
+SITES.bbc = { tabs: [['', '首頁'], ['topics/c83plve5vmjt', '國際'], ['topics/cd6qem06z92t', '台灣'], ['topics/cpydz21p2zmt', '經濟'], ['topics/cq8nqywy37yt', '財經'], ['topics/cgqny5mmrezt', '股市'], ['topics/cn05jy5nv81t', '川普關稅'], ['topics/cgvl47l38e1t', '影片']],
+  async list(t, c) { const d = await Dp(`https://www.bbc.com/zhongwen/${t}/trad?page=${c.rr}`);
+    return qa(d, 'a.bbc-1i4ie53.e1d658bg0').map(h => ({ id: L(h, 'https://www.bbc.com'), title: h.textContent })); },
+  async content(id) { const s = await T(P(id)), emb = s.match(/https:\/\/www.bbc.com\/ws\/av-embeds[\s\S]*?zh-hant/g) || [], a = q(D(s), 'main');
+    qa(a, '[data-e2e^="media-loader"]').forEach((v, i) => v.outerHTML = `<iframe src="${emb[i]}" scrolling=no allow="fullscreen" style="border:none;border-radius:.375rem;aspect-ratio:16/9"></iframe>`);
+    return a.outerHTML + share(id); } };
+
+SITES.bii = { tabs: [], noPage: 1,   // 由 bii.json 填入
+  async list(t) { const data = (await J('/newsbeiter/src/bii.json')).find(i => i.Title === t), box = n => ({ id: n.Url, title: n.Title, cls: 'fs12', body: n.Urls.map(u => `<img src="${u}"><br>`).join('') + share(n.Url) });
+    return data.Children ? data.Children.map(box) : [box(data)]; } };
+J('/newsbeiter/src/bii.json').then(d => SITES.bii.tabs.push(...d.map(i => [i.Title, i.Title]))).catch(() => {});
+
+SITES.blk = { tabs: [['', 'Latest']],
+  async list() { const d = await Dp('https://www.blackrock.com/us/individual/insights');
+    return qa(d, 'div.tile-container').map(h => ({ id: L(q(h, 'a'), 'https://www.blackrock.com'), title: q(h, 'h2.title').textContent.trim(), sub: q(h, '.attribution-text span').textContent.trim(), cls: 'fs12' })); },
+  async content(id) { const s = await T(P(id)); return mp4(s, pure(q(D(s), '#mainWrapper').outerHTML, 'https://www.blackrock.com')) + share(id); },
+  post(c) { qa(c, '.bii-flourish').forEach(b => b.classList.add('p-0')); qa(c, 'iframe[id^="bii-flourish"]').forEach(b => b.outerHTML += `<p class="text-end fs09em"><a href="${b.src}" target="_blank">放大</a></p>`); } };
+
+SITES.ishares = { tabs: [['', 'Latest']],
+  async list() { const d = await Dp('https://www.ishares.com/us/insights#market-insights');
+    return qa(d, 'ds-card').map(h => ({ id: L(q(h, 'a'), 'https://www.ishares.com'), title: q(h, '.ds-heading-s-lc')?.textContent.trim() ?? '', sub: q(h, '.ds-attribution')?.textContent.trim() ?? '', cls: 'fs12' })); },
+  async content(id) { const s = await T(P(id)); return mp4(s, q(D(s), '#mainWrapper').outerHTML.replace(/col-[\s\S]*? /g, '').replace(/col-[\s\S]*?"/g, '"').replace(/offset-[\s\S]*? /g, '').replace(/offset-[\s\S]*?"/g, '"').replaceAll('bg-white', '').replaceAll('data-src="', 'src="').replace(/srcset="[\s\S]*?"/g, '').replaceAll('src="/', 'src="https://www.ishares.com/')) + share(id); } };
+
+SITES.bnext = { tabs: [['articles', '新聞'], ['ranking', '熱門'], ['topics', '專題'], ['tags/AI', 'AI'], ['categories/semiconductor', '半導體'], ['categories/AI', 'AI與大數據'], ['categories/5g', '5G通訊'], ['categories/car', '電動車/交通科技'], ['categories/manufacture', '智慧製造'], ['categories/media', '影音新媒體'], ['categories/fintech', '金融科技'], ['categories/digitalskill', '職場工作術']],
+  url: id => U(id, 'https://www.bnext.com.tw/'),
+  async list(t, c) { const d = await Dp(`https://www.bnext.com.tw/${t}?page=${c.rr}`);
+    if (t !== 'topics') return qa(d, 'h2.three-line-text').map(h => ({ id: L(h.parentElement.parentElement.children[0], 'https://www.bnext.com.tw'), title: h.textContent }));
+    return qa(d, 'h2.text-white').map(h => ({ id: h.parentElement.parentElement.nextElementSibling.href.split('/').pop(), title: h.textContent })); },
+  async content(id) { const d = await Dp(U(id, 'https://www.bnext.com.tw/')), t = q(d, 'div.flex.gap-4.text-sm.items-center.flex-wrap') || q(d, 'div.flex.gap-2.text-sm.items-center');
+    return tm(t.textContent) + q(d, '[data-cat=article]').outerHTML + share(id); } };
+
+SITES.boa = { tabs: [['', 'Latest']],
+  async list() { const d = await Dp('https://institute.bankofamerica.com/economic-insights.html');
+    return qa(d, '.aem-wrap--tile').map(h => ({ id: L(q(h, 'a'), 'https://institute.bankofamerica.com'), title: q(h, 'h4').textContent.trim(), cls: 'fs12' })); },
+  async content(id) { const d = await Dp(id); return tm([...d.querySelectorAll('div.positioning-container__wrapper div.aem-wrap--text')].map(e => e.textContent.trim()).join(' ')) + q(d, '.key-takeaways').outerHTML + share(id); } };
+
+const bt = 'https://www.businesstoday.com.tw/';
+SITES.businessToday = { tabs: [['news/', '最新'], ['catalog/183007/list/page/', '投資理財'], ['catalog/183020/list/page/', '保險稅制'], ['catalog/183014/list/page/', '產業時事'], ['catalog/183028/list/page/', '職場生活']],
+  async list(t, c) { const d = await Dp(bt + t + c.rr); return qa(d, 'a.article__item').map(h => ({ id: L(h, bt), title: h.children[1].children[1].textContent })); },
+  async search(k, c) { const d = await Dp(`${bt}group_search/article?count=30&keywords=${k}&page=${c.rr}`);
+    return qa(d, '.searchitem__content').map(h => ({ id: L(h.children[1].children[0], bt).split('?')[0], title: h.children[1].textContent })); },
+  async content(id) { const d = await Dp(id), x = s => q(d, s);
+    return tm(`${x('.context__info-item--date')?.textContent ?? ''} | ${x('.context__info-item--author')?.textContent ?? ''}`) + `<p>${x('.article__introduction')?.innerHTML ?? ''}</p>` + (x('div[itemprop="articleBody"]')?.outerHTML.replaceAll('<p>&nbsp;</p>', '') ?? '') + share(id); } };
+
+const bw = 'https://www.businessweekly.com.tw';
+SITES.businessWeekly = { tabs: [['0000000000', '最新'], ['0000000316', '國際'], ['0000000319', '財經'], ['0000000326', '管理'], ['0000000312', '焦點'], ['0000000342', 'CEO學院'], ['0000000004', '戒掉爛英文']],
+  async list(t, c) { let s;
+    if (t === '0000000000') s = (await Jp(bw + '/latest/SearchList', POST({ CurPage: 20 * (c.rr - 1) }))).Content;
+    else s = await T(P(bw + '/ChannelAction/LoadBlock/'), POST({ Start: 50 * c.rr - 1, End: 50 * c.rr, ID: t }));
+    return qa(D(s), '.Article-content a').map(a => ({ id: L(a, bw), title: a.textContent.trim() })); },
+  async search(k, c) { const out = [], n = 3;
+    for (let i = 1; i <= n; i++) { const s = (await T(P(bw + '/Search/GetSolrSearchData'), POST({ wd: k, page: (c.rr - 1) * n + i }))).replaceAll('\\"', '"').replaceAll('\\r', '\r').replaceAll('\\n', '\n');
+      qa(D(s), 'li').forEach(h => out.push({ id: L(q(h, 'a'), bw), title: JSON.parse('"' + q(h, 'a').textContent.replace(/\s+/g, '') + '"') })); }
+    return out; },
+  async content(id) { const d = await Dp(id), x = s => q(d, s)?.outerHTML ?? '';
+    return id.includes('StrId=') ? tm(q(d, '.articleinfo')?.textContent ?? '') + x('.postbody') + share(id) : tm(q(d, '.Padding-left.Margin-top')?.textContent ?? '') + x('.Single-summary') + x('.Single-article') + share(id); } };
+
+SITES.cna = { tabs: [['aall', '即時'], ['aopl', '國際'], ['aie', '產經'], ['asc', '證券'], ['ait', '科技'], ['ahel', '生活'], ['amov', '娛樂']],
+  async list(t) { const r = await Jp('https://www.cna.com.tw/cna2018api/api/WNewsList', POST({ action: '0', category: t, pagesize: '100', pageidx: 1 }, 1)); return r.ResultData.Items.map(i => ({ id: i.PageUrl, title: i.HeadLine })); },
+  async search(k) { const d = await Dp('https://www.cna.com.tw/search/hysearchws.aspx?q=' + k);
+    return qa(d, 'ul#jsMainList li').map(h => ({ id: L(q(h, 'a'), 'https://www.cna.com.tw'), title: q(h, 'h2').textContent, sub: q(h, '.date').textContent })); },
+  async content(id) { const d = await Dp(id); return tm(q(d, '.updatetime').textContent) + q(d, '.paragraph').outerHTML.replaceAll('</span></a><a', '</span></a><br><a') + share(id); } };
+
+const cnyesBtn = h => h.replace(/<a\s+href="https:\/\/news\.cnyes\.com\/news\/id\/(\d+)"[\s\S]*?]>\[(\d+)\]<\/a>/g, (m, id, n) => `<button data-act="popup" data-id="${id}">[${n}]</button>`);
+const cy = 'https://api.cnyes.com/media/api/v1/';
+SITES.cnyes = { tabs: [['headline', '頭條'], ['wd_stock', '美股'], ['#ETF', 'ETF'], ['#美債', '美債'], ['#投等債', '投等債'], ['tw_stock', '台股'], ['tech', '科技'], ['fund', '基金'], ['tw_money', '理財'], ['forex', '外匯'], ['future', '期貨'], ['mag', '雜誌'], ['topics', '專題'], ['celebrity_area', '新視界'], ['bc', '區塊鏈'], ['cn_stock', '陸港股'], ['cnyeshouse', '房產']],
+  url: id => `https://news.cnyes.com/news/id/${id}`,
+  async list(t, c) {
+    if (t === 'topics') return (await Jp(`${cy}project/index?page=${c.rr}`)).items.data.map(a => ({ open: a.link, title: a.title }));
+    if (t[0] === '#') return this.search(t.slice(1), c);
+    return (await Jp(`${cy}newslist/category/${t}?limit=30&page=${c.rr}`)).items.data.map(a => ({ id: String(a.newsId), title: a.title, body: tm(tz(a.publishAt * 1000)) + cnyesBtn(decodeHTMLEntities(a.content)) + share(this.url(a.newsId)) })); },
+  async search(k, c) { return ((await Jp(`${cy}search?q=${k}&page=${c.rr}`)).items.data ?? []).map(a => ({ id: String(a.newsId), title: a.title, body: tm(tz(a.publishAt * 1000)) })); },
+  async content(id) { const s = await Jp(`${cy}news/${id}?status=no_token`); return cnyesBtn(decodeHTMLEntities(s.items.content)) + share(this.url(id)); } };
+
+SITES.cnyeshao = { tabs: [['W_1', '最新'], ['W_2', '推薦'], ['W_8', '美股'], ['W_40', '台股'], ['W_14', '國際'], ['W_62', '宏觀'], ['W_11', '外匯'], ['W_13', '商品期貨'], ['W_40', '科技'], ['30', '美股艾大叔'], ['361680', '華爾街脈動'], ['444', 'RexAA'], ['443', '小小天下'], ['29', '北風窗'], ['113', '老馬記']],
+  async list(t, c) { const k = 4, w = t.startsWith('W_'), url = `https://hao.cnyes.com/h_api/1/${w ? 'pg_wall' : 'pg_ch'}/more`, out = []; if (w) t = t.slice(2);
+    for (let i = 0; i < k; i++) { const s = await Jp(url, POST({ p2: t, p3: (c.rr - 1) * k + i + 1, timezoneOffset: -28800000 }, 1));
+      s.payload.Root.Page_文章.List_文章.forEach(h => out.push({ id: String(h.文章Id), title: h.標題 || '【詳內文】', cls: 'fs12', body: tm(`${tz(h.排序時間)} | ${h._號.名稱}`) + h.Rendered_內容.replace(/ src=\/download_image.ashx[\s\S]*? fid="/g, ' src="https://hao.cnyes.com/download_image.ashx?file=') + share('https://hao.cnyes.com/post/' + h.文章Id) })); }
+    return out; } };
+
+const ct = 'https://www.ctee.com.tw';
+SITES.ctee = { tabs: [['livenews/ctee/', '即時'], ['category/finance/', '要聞'], ['category/stock/', '證券'], ['category/finance/', '金融'], ['category/wealth/', '理財'], ['category/industry/', '產業'], ['category/house/', '房市'], ['category/world/', '國際'], ['category/view/', '觀點'], ['category/bookstore/', '書房'], ['category/lohas/', '樂活']],
+  url: id => ct + id,
+  async list(t, c) { return (await J(`${ct}/api/${t}${c.rr}`)).map(h => ({ id: h.hyperLink, title: h.title, sub: tz(h.publishDatetime) })); },
+  async search(k, c) { return (await J(`${ct}/api/search/${k}?p=${c.rr}`)).map(h => ({ id: h.articleUrl, title: h.title, sub: h.publishDate })); },
+  async content(id) { return (await J(ct + '/api' + id)).contents + share(ct + id); } };
+
+const dwj = s => { const x = [...D(s).querySelectorAll('script')].pop().textContent; return JSON.parse(x.slice(22, -2)); };
+SITES.dw = { tabs: [['經濟/s-1682', '經濟'], ['政治/s-1681', '政治'], ['科技創新/s-1686', '科技創新'], ['文化/s-1683', '文化']],
+  url: id => 'https://www.dw.com' + id,
+  async list(t) { const d = dwj(await T('https://www.dw.com/zh-hant/' + t)), sp = d['/graph-api/zh-hant/content/navigation/' + t.slice(-4)].data.content.contentComposition.informationSpaces[0];
+    return [...sp.top_story_thematic_focus[0].contents, ...sp.stories_thematic_focus[0].contents].map(h => ({ id: h.namedUrl, title: h.title })); },
+  async content(id) { let d = dwj(await T('https://www.dw.com' + id)); d = d[Object.keys(d)[1]].data.content;
+    return id.includes('video-') ? tm(d.localizedContentDate) + `<p>${d.teaser}</p><video controls playsinline><source src="${d.openGraphMetadata.url}" type="video/mp4"></video>` + share(this.url(id))
+      : tm(d.localizedContentDate) + d.text.replace(/poster="data[\s\S]*?"/g, '').replaceAll('data-url="https://static.dw.com/image', 'src="https://static.dw.com/image').replaceAll('${formatId}', '905') + share(this.url(id)); } };
+
+const emu = 'https://data.eastmoney.com/report/zw_macresearch.jshtml?encodeUrl=';
+SITES.eastMoney = { tabs: [['3', '宏觀'], ['2', '策略'], ['4', '晨報'], ['1', '產業']], cvt: 1,
+  url: id => emu + id,
+  async list(t, c) { const n = new Date(), p = x => String(x).padStart(2, '0'), et = `${n.getFullYear()}-${p(n.getMonth() + 1)}-${p(n.getDate())}`, bt = `${n.getFullYear() - 2}${et.slice(4)}`;
+    for (let i = 0; i < 10; i++) { try { const r = await fetch(P(`https://reportapi.eastmoney.com/report/jg?pageSize=30&beginTime=${bt}&endTime=${et}&pageNo=${c.rr}&qType=${t}`));
+        if (r.status === 200) return JSON.parse(await r.text()).data.map(h => ({ id: h.encodeUrl, title: s2t(h.title), sub: `${s2t(h.orgSName)} | ${h.publishDate.slice(0, 10)}`, cls: 'fs12' })); } catch (e) { if (!/timeout|TIMED_OUT/.test(e.message)) throw e; }
+      await new Promise(r => setTimeout(r, 2000)); } return []; },
+  async content(id) { const s = await T(P(emu + id)), x = [...D(s).querySelectorAll('script')].find(e => e.textContent.includes('var zwinfo')), d = JSON.parse(x.textContent.trim().slice(12, -1));
+    return tm(d.eitime) + `<p>${d.notice_content.replaceAll('\n', '</p><p>')}</p><a href="${d.attach_url}" target="_blank">全文PDF</a>` + share(emu + id); } };
+
+SITES.ft = { tabs: [['', '最新']], tl: 1, tr: 1,
+  url: id => 'https://www.ft.com' + id,
+  async list(t, c) { const d = await Dp('https://www.ft.com/transcript?page=' + c.rr), tt = qa(d, '.stream-card__date');
+    return qa(d, '.o-teaser__content').map((h, i) => ({ id: L(q(h, '.o-teaser__heading a'), 'https://www.ft.com').replace('https://www.ft.com', ''), title: q(h, '.o-teaser__heading').textContent.trim(), sub: tt[i]?.textContent.trim(), cls: 'fs12' })); },
+  async content(id) { return q(await Dp('https://www.ft.com' + id), '#article-body').innerHTML + share('https://www.ft.com' + id); } };
+
+let gsBuild = '';
+const gs = 'https://am.gs.com';
+SITES.gsam = { tabs: [['', 'Latest']],
+  async list(t, c) { gsBuild = (await T(P(gs + '/en-us/institutions/insights'))).match(/"buildId":"([\s\S]*?)"/)[1];
+    return (await Jp(`${gs}/services/search-engine/en-us/institutions/search/insights?hitsPerPage=20&page=${c.rr}`)).insights.hits.map(h => ({ id: h.slug, title: h.title, sub: h.publishDate.slice(0, 10), cls: 'fs12' })); },
+  url: id => gs + id,
+  async content(id) { const d = (await Jp(`${gs}/_next/data/${gsBuild}${id}.json`)).pageProps.data, p = d.properties;
+    if (p.title === 'Fixed Income Weekly: Musings') return share(gs + p.download.path);
+    const m = p.authorDetails?.[0]?.personReferencePath.metadata;
+    return tm(`${m?.firstName ?? ''} ${m?.lastName ?? ''}, ${m?.jobTitle ?? ''}`) + d.itemsOrder.map(o => o.startsWith('text') ? d.items[o].text : o.startsWith('image') ? `<p class="xtl">${d.items[o].images[0].title}<img src="${gs}${d.items[o].images[0].fileReference.path}">${d.items[o].images[0].source}` : '').join('') + share(gs + id); } };
+
+const ivc = [['insights/topic/market-and-economic-insights/jcr:content/root/responsivegrid/container_component__66575723/container-par/content_cards', 'Market & Economic'], ['insights/topic/investment-related-insights/jcr:content/root/responsivegrid/container_component_1874952832/container-par/content_cards', 'Investment'], ['solutions/invesco-etfs/etf-insights/jcr:content/root/responsivegrid/container_component/container-par/content_cards_463948_1078104609', 'ETF']];
+SITES.invesco = { tabs: ivc,
+  async list(t, c) { return (await Jp(`https://www.invesco.com/content/invesco/us/en/${t}.offset_${c.rr}.json`)).contentCardValues.map(h => ({ id: 'https://www.invesco.com' + h.url, title: h.title, sub: h.date, cls: 'fs12' })); },
+  async content(id) { const d = await Dp(id); return (q(d, '.key-takeaways__inner')?.outerHTML ?? '') + (q(d, '.richtext')?.outerHTML ?? '') + share(id); } };
+
+SITES.isbl = { tabs: [['', 'Latest']],
+  async list(t, c) { const d = await Dp(`https://www.isabelnet.com/blog/${c.rr == 1 ? '' : `page/${c.rr}/`}`);
+    return Promise.all(qa(d, '.entry-title').map(async e => { const l = e.querySelector('a')?.href; if (!l) return null;
+      const p = await Dp(l), post = q(p, '[data-elementor-type="wp-post"]'), s = post.querySelectorAll('section');
+      return { id: l, show: 1, title: q(p, 'h2')?.textContent ?? '', sub: (q(p, '.date-meta')?.textContent ?? '').replaceAll('\\n', ' '),
+        body: (s[1].querySelector('div.elementor-widget-container')?.innerHTML ?? '').replaceAll('<p>Image:', '<p class="fs10">Image:') + `<img src="${s[2].querySelector('img').src}">` }; })).then(r => r.filter(Boolean)); } };
+
+const j10 = 'https://xnews.jin10.com/';
+SITES.jin = { tabs: [['', '最新'], ['topic/402/', '精選圖表'], ['topic/416', '宏觀圖表'], ['topic/415/', '股市'], ['topic/72/', '金融大鱷'], ['topic/20/', 'FED'], ['topic/47/', 'ECB'], ['topic/51/', 'BOJ'], ['topic/31/', '黃金'], ['topic/388/', '原油'], ['topic/418/', '川普'], ['topic/373/', '俄烏'], ['topic/356/', '中東'], ['topic/352/', '半導體']],
+  async list(t, c) { const d = await Dp(`${j10}${t}page/${c.rr}`);
+    return qa(d, '.jin10-news-list-item-info').map(h => ({ id: L(q(h, 'a'), j10), title: s2t(q(h, '.jin10-news-list-item-title').textContent.trim()),
+      sub: s2t(q(h, '.jin10-news-list-item-display_datetime').textContent.trim() + ' | ' + (q(h, '.jin10-news-list-item-topic')?.textContent ?? '').replace(/\s+/g, ' ').replace(/来自专题:\s*订阅/, '').trim()) })); },
+  async content(id) { const d = await Dp(id); return `<p>${q(d, '.jin10-cnews-introduction')?.textContent ?? ''}</p>` + (q(d, '.jin10vip-image-viewer.setWebViewConentHeight.upload-statics-links')?.outerHTML ?? '') + share(id); } };
+
+const jm = 'https://am.jpmorgan.com', jc = jm + '/content/jpm-am-aem/', jg = '/_jcr_content/root/responsivegrid/jpm_am_gtx_slide_vie.model.json__market-insights/';
+const wmr = 'https://cdn.jpmorganfunds.com/content/dam/jpm-am-aem/americas/us/en/insights/market-insights/wmr/';
+SITES.jpm = { tabs: [[jc + 'americas/us/en/adv/insights/_jcr_content/root/responsivegrid/jpm_am_mosaic_copy.model.json', 'Latest'],
+    [jc + 'americas/us/en/adv/insights/market-insights/guide-to-the-markets' + jg + 'guide-to-the-markets/mi-guide-to-the-markets-us', 'GTM'],
+    [jc + 'americas/us/en/adv/insights/market-insights/guide-to-alternatives' + jg + 'guide-to-alternatives/mi-guide-to-alternatives', 'GTA'],
+    [jc + 'americas/us/en/adv/insights/etf-insights/guide-to-etfs/_jcr_content.linklistv2.json__market-insights/guide-to-etfs/guide-to-etfs', 'GTE'],
+    [jc + 'emea/no/en/adv/insights/market-insights/guide-to-the-markets' + jg + 'guide-to-the-markets/mi-guide-to-the-markets-ce-en', 'GTEU'],
+    [jc + 'asiapacific/hk/en/adv/insights/market-insights/guide-to-the-markets' + jg + 'guide-to-the-markets/guide-to-the-markets-asia', 'GTAS'],
+    [jc + 'americas/us/en/adv/insights/retirement-insights/guide-to-retirement' + jg.replace('market-insights/', '').replace('slide_vie.', 'slide_vie_1506598259.') + 'retirement-insights/guide-to-retirement-us', 'GTR']],
+  async list(t) { const [u, pdf] = t.split('__');
+    if (!pdf) return (await Jp(u + '?v=' + Date.now())).pages.map(h => ({ id: jm + h.url, title: h.title, cls: 'fs12', sub: (h.displayDate + (h.authors[0] ? ` | ${h.authors[0].name}, ${h.authors[0].title}` : '')).replace(', null', '') }));
+    const s = await Jp(u);
+    return [{ raw: s.globalDisclosure.replaceAll('<i>', '').replaceAll('</i>', '') }, ...s.categories.map(c => ({ id: c.id, title: c.name, cls: 'fs12',
+      body: c.slides.map(x => `<p>${x.title ?? ''}</p>${x.summaryDescription ?? ''}<img class="safe-click" src="${x.desktopImage}" data-act="img" data-src="${x.desktopImage}"><br>`).join('') + share(`${jm}/content/dam/jpm-am-aem/global/en/insights/${pdf}.pdf`) }))]; },
+  async content(id) { const w = 'https://am.jpmorgan.com/us/en/asset-management/adv/insights/market-insights/';
+    if (id === w + 'market-updates/weekly-market-recap/') { const s = await Jp(wmr + 'wmr.json'); return `<img src="${wmr}chart_of_the_week.png">` + tm(s.WMI.Disclosures.chartOfTheWeekDisclosure) + `<p>${s.WMI.ThoughtOfTheWeek}</p>` + share(id); }
+    if (id === w + 'market-updates/economic-update/') { const e = (await Jp(wmr + 'wmr.json')).EconomicUpdate;
+      return [['Growth', 'growth'], ['Jobs', 'jobs'], ['Profits', '_profits'], ['Inflation', 'inflation'], ['Rates', 'rates'], ['Risks', 'risks'], ['Investment Themes', 'growth_inv_themes']].map(([n, k]) => `<p class="title xtl">${n}</p><p>${e['economic_update_' + k]?.data ?? ''}</p>`).join('') + share(wmr + 'economic_update.pdf'); }
+    if (id === w + 'guide-to-the-markets/') return share(jm + '/content/dam/jpm-am-aem/global/en/insights/market-insights/guide-to-the-markets/mi-guide-to-the-markets-us.pdf') + '<hr>';
+    return q(await Dp(id), '.editorial-free-drop').outerHTML + share(id); } };
+
+SITES.jpmpb = { tabs: [['', 'Latest']],
+  async list() { const d = await Dp('https://privatebank.jpmorgan.com/apac/en/insights');
+    return qa(d, '.jpm-wm-contentcard__info').map(h => ({ id: L(q(h, 'a'), 'https://privatebank.jpmorgan.com'), title: q(h, 'h3').textContent.trim(), sub: q(h, '.jpm-wm-contentcard__date').textContent, cls: 'fs12' })); },
+  async content(id) { const d = await Dp(id); return qa(d, '[data-id^="jpm-wm-rebrand-global"]').map(h => h.outerHTML).join('').replace(/ class="[\s\S]*?"/g, '') + share(id); } };
+
+const lt = 'https://today.line.me/';
+const lineItems = (arr, m) => arr.forEach(a => a.url?.hash && m.set(a.url.hash, { id: a.url.hash, t: a.publishTimeUnix, title: a.title, pub: a.publisher }));
+const lineOut = (m, sub) => [...m.values()].sort((a, b) => b.t - a.t).map(i => ({ id: i.id, title: i.title, ...(sub ? { sub: `${tz(i.t)} | ${i.pub}`, hs: 1 } : {}) }));
+SITES.lineToday = { tabs: [['top', '焦點'], ['finance', '理財'], ['100140', '鉅亨'], ['102394|103101', '經濟工商'], ['103214|100267', 'M平方'], ['100295', '今周刊'], ['101131', 'CMoney'], ['100422|100421|100423', '商周'], ['101170', '路透社'], ['100294', 'MoneyDJ'], ['104453|101006', '財訊'], ['100150|103088', '鏡週刊'], ['101427', 'CTWANT'], ['100237', '東森'], ['100167', 'TVBS'], ['100004|101886', '風傳媒'], ['100275|101201', '關鍵評論網'], ['global', '國際'], ['100003', '中央社'], ['TOPIC-USelection|2024election', '川普2.0'], ['worldtrend', '世界趨勢'], ['101074', 'CNN'], ['tech', '科技'], ['AI', 'AI'], ['100317', '數位時代'], ['100341', '科技新報'], ['101196', '科技報橘'], ['104322', '優分析'], ['104264', '產業定錨筆記'], ['100198', '經理人月刊'], ['101499', '德國之聲'], ['100462', '換日線'], ['100568|100158', '天下雜誌'], ['107474', '敏迪'], ['101031', '地球圖輯隊'], ['101934|100394|103227', '閱讀'], ['domestic', '國內'], ['TOPIC-BingeWatching', '追劇'], ['TOPIC-KoreaStar', '韓星最前線'], ['100008', '韓星網'], ['105376', '韓娛最前線'], ['health', '健康'], ['life', '生活'], ['cleanandstorage', '生活智慧王'], ['100746|TOPIC-DIY', '裝潢'], ['fun', '鄉民'], ['entertainment', '娛樂'], ['travel', '旅遊'], ['TOPIC-TravelJapan', '日本旅遊情報']],
+  async list(tt, c) { const m = new Map();
+    for (const t of tt.split('|')) {
+      if (/[0-9]/.test(t)) lineItems((await Jp(`${lt}webapi/trending/cp/latest/listings/module:cp:${t}:5f4dd7e908b2af5b0e13bba1:0?offset=${(c.rr - 1) * 50}&length=50&country=tw&targetContent=ALL&cps=${t}:200`)).items, m);
+      else { const ids = (await Jp(`${lt}_next/data/v1/tw/v3/page/${t}.json`)).pageProps.fallback['getPageData,' + t].modules.filter(d => d.source == 'LISTING').map(d => d.listings[0].id);
+        (await Promise.all(ids.map(d => Jp(`${lt}api/v6/listings/${d}?country=tw&offset=${(c.rr - 1) * 20}&length=20`)))).forEach(r => lineItems(r.items, m)); } }
+    return lineOut(m); },
+  async search(k) { const m = new Map(); lineItems((await Jp(`${lt}webapi/listing/search?country=tw&query=${k}`)).items, m); return lineOut(m, 1); },
+  url: () => lt,
+  async content(id) { const a = (await Jp(`${lt}webapi/portal/page/setting/article?country=tw&hash=${id}`)).data; if (!a) throw 0;
+    const body = a.content.replace(/img data-hashid="/g, 'img src="https://today-obs.line-scdn.net/');
+    return a.media ? tm(`${a.publishTime} ${a.publisher}`) + `<video class="video-js" style="width:100%" playsinline webkit-playsinline controls><source src="https://today-obs.line-scdn.net/${a.media.hash}/270p.m3u8" muted="muted" type="application/x-mpegURL"></video>` + body + share(a.url.url)
+      : tm(`${a.publishTime} | ${a.publisher}`) + body + share(a.url.url); },
+  post(c) { const v = q(c, 'video'); if (v) attachHls(v, q(v, 'source').src, false); } };
+
+SITES.liveABC = { tabs: [['', '最新'], ['3', '財經'], ['9', '職場'], ['8', '生活'], ['6', '娛樂'], ['1', '科技'], ['2', '政治'], ['5', '社會'], ['4', '體育'], ['7', '科學']],
+  async list(t, c) { const a = (await J(`https://api.liveabc.com/v1/daily-sentences?page=${c.rr}&pageSize=60&category=${t}`)).data, out = [];
+    for (let i = 0; i + 2 < a.length; i += 3) { const g = a.slice(i, i + 3), d = g[0].publish_at.slice(0, 10);
+      out.push({ id: d, title: d, cls: 'fs12', body: `<div class="text-end"><button type="button" class="btn btn-light position-relative sepia opacity-50 copy-note-btn copy-all" data-act="copy">${svg('copy')}</button></div>` + g.map(x => `<p>${x.english}<br>${x.local}</p>`).join('') + '<br>' }); }
+    return out; } };
+
+const ms = 'https://www.morganstanley.com';
+SITES.ms = { tabs: [['', 'Latest']],
+  async list(t, c) { const d = await Dp(ms + '/im/en-sg/institutional-investor/insights'), tt = qa(d, 'table .pressCenterDate'), hh = qa(d, 'table h4.media-heading a');
+    return hh.slice((c.rr - 1) * 25, c.rr * 25).map((h, i) => ({ id: L(h, ms + '/'), title: h.textContent.trim(), sub: tt[(c.rr - 1) * 25 + i].textContent.trim().replace('•  ', ''), cls: 'fs12' })); },
+  async content(id) { const d = await Dp(id); return (qa(d, '.insightsContent .dividerColumns')[0]?.outerHTML ?? '').replaceAll('href="/', `href="${ms}/`).replaceAll('src="/', `src="${ms}/`).replace(/ class="[\s\S]*?"/g, '') + share(id); } };
+
+// MSN（台灣/美國共用）
+const msnApi = 'https://assets.msn.com/service/news/feed/pages/';
+const msnKey = 'apikey=0QfOX3Vn51YCzitbLaRkTTBadtWpgTN8NZLW0C1SEM&User=m-00A80177A097658A10770F1FA15F64FF';
+const msnTW = [['Y_a0268fb1-402c-48ec-8946-c31ddd7751da', '即時新聞'], ['Y_b4ddc302-8189-44e9-b136-9682cc7e3746', '即時財經'], ['Y_5993abc4-f49c-49ce-bed0-a5b4b61dd9f6', '財經'], ['Y_a484713e-0cec-4003-8fac-a629da5bcf3d', '兩岸國際'], ['Y_fef3ac37-3667-4a34-92c0-3e373c55d307', '理財'], ['Y_aced43e9-95ab-4e5c-a0c5-d035aeb2133b', '科技'], ['Y_da100b0d-55ac-49d4-beae-84ffdcbf3da9', '生活'], ['Y_e2c684a5-a8fe-4879-91b9-8d5dc50b5488', '居家設計'], ['Y_b77e5da5-aea6-4ee3-8890-91990040926a', '健康'], ['Y_57552325-541f-4702-b61e-f307056e39b1', '旅遊'], ['Y_95fdd1de-0e14-47b2-a213-6edf24542702', '娛樂'], ['Y_f3ddd032-c606-4c7f-b11f-cb16a3596ae2', '台灣'], ['Y_7a50bf00-ca7e-4699-ac07-b31e1c3ae01f', '房地產'], ['Y_fb97b38c-1cf6-445a-b579-f7b9b35f6590', '職場求職'], ['Y_54b11fc3-6cd6-45d6-a669-1c0168275125', '職場焦點'], ['vid-y9reuyeu7hkimpnrdtqpruibsfa4wd4bxxxip6dasjgrby33vd0a', '中央社'], ['vid-08gw7ky4u229xjsjvnf4n6n7v67gxm0pjmv9fr4y2x9jjmwcri4s', '彭博'], ['vid-hvwu6j8yi9b0huc8bkawy5qhvdf3scbniqc8scbbbp6xvj6ftrda', '商周'], ['vid-rh9wrnpgtjfx7dbmc38h4xkf6j00me2e9amvgkeqtmanw40mw36s', '天下'], ['vid-xj7qtb3g69dr6auu9p8ueq57gnarhrxd5ej05gtswdmnwi02xxia', '德國之聲'], ['vid-jwkt4swyp9iyjy43f5cbhi02ttt8enb5t6yms0ppdx869vubmasa', '東森'], ['vid-nvte086i8a39iuemvaxwsicfmc2j6tvixtcu9uxbfwqrgaw857rs', 'TVBS新聞'], ['vid-n0sumxg56bwh3bguneg5ynixqc3qyiacjst3idsyus5rkrjs3pts', '中時'], ['vid-e8mmyirx39xyms90cigfcgdn9p7vdy6u0xe243c7tdm2hgwiypas', '遠見'], ['vid-9eqa8gpyscx8v293p3hsyxipqngqd3j7wexky6y09d7eye90m9ya', '風傳媒'], ['vid-ctia0d3wuyutasjyriw3uvt8vaa0u4pmwkv0fqpgiciaf5r54m5a', '鏡週刊'], ['vid-caqxm27w0p49tmy0ar5urvpar0ccx2b0xdaatyw2nxfqkgab7bds', '早安健康'], ['vid-pui6vcpvju95tisme52646g2d79dvjt7akm8cg8ahmrbi8u7a2xa', '康健'], ['Y_321db332-7d5a-4672-96b5-2d342ca554fb', '焦點'], ['Y_ab001b84-62eb-4605-96c4-12221f946e94', '新聞']];
+const msnUS = [['Y_46b78bbb-31c4-4fc5-8a4a-858072348d06', 'News'], ['Y_d1cad308-780e-4a75-ba34-6460811ccfe3', 'Tech'], ['Y_99096e96-6d4f-401c-832b-461e08143a5a', 'Lifestyle'], ['Y_69fcfcf0-f686-4b19-9901-0a4ce35b823d', 'Business'], ['Y_ce1fe19d-4d60-4312-b4d6-8cba9aa76413', 'Stocks'], ['Y_8c7b0706-a0d1-49f1-8603-5c33a3dadd73', 'Economics'], ['Y_d6433e0a-2be3-4106-839c-5a40a5375514', 'AI'], ['Y_dc6dc645-d63a-4c97-8812-3ecdf27695b8', 'SMID'], ['Y_f457eae0-84c0-4d35-b1dc-8435b7b6c140', 'Generative AI'], ['vid-08gw7ky4u229xjsjvnf4n6n7v67gxm0pjmv9fr4y2x9jjmwcri4s', 'Bloomberg'], ['vid-mpxsw8rp392wedf25t8tfhk7r3b364q8dj75ks43nimmf06qg2es', 'Reuters'], ['vid-r0r09b3muc6xnf5tv2est5f5ukjbkk67i9svrhyu3jy2pskkbems', 'MarketWatch'], ['vid-y572a3ryyddhuiujs0xe2j4m4b6c3n2fp5hnux4jpsdand8h09ys', 'WSJ'], ['vid-bpwfbvkfudq92wksju4upi9jrx2pn0ax46vrw0vkst93vpwr5pva', 'CNN'], ['vid-v3atkpesfykfx7084fbu0cpbtx0jne99kctychfsn9ry96wsmbba', 'BBC'], ['vid-r4du2vx0u9h0kr9tx7iyx55w7sneq7e6tg934epuehq3grvn05aa', 'Fortune'], ['vid-n3h9ssyxg550pryvt4287xynyckhu84k5vc6n3tdqwsvtvmn2p0s', 'USA TODAY'], ['vid-27xbtchrc5gpxe8uhvw9f24q2kqi9f0ppk7ptb8xw9v9sscheg6s', 'Motley Fool'], ['vid-i3g0qyhrtn28biukcpyvsrmhccmv8k8ugtmtr6kqhb9dkf6ccrua', 'FOX News'], ['vid-rvn4g4busxh65p6kgfvhye9atw9n8ebd46ut057ypkbm5n6xa5ts', 'BuzzFeed']];
+const msn = (cm, tabs) => ({ tabs, cm, url: () => 'https://www.msn.com/',
+  async list(t, c) { const out = [], ch = t.startsWith('Y_');
+    for (let i = 0; i < 2; i++) { const n = (c.rr - 1) * 2 + i;
+      const s = await Jp(`${msnApi}${ch ? 'channelfeed' : 'providerfullpage'}?ocid=social-peregrine&${msnKey}&cm=${cm}&${ch ? 'InterestIds=' : 'CommunityProfileId='}${t}&newsSkip=${12 * n}&$skip=${n}`);
+      s.sections[0].cards.forEach(h => out.push({ id: h.id, head: `<p class="${cm} t-tl fw-bold">${h.title}</p>`, cls: cm })); }
+    return out; },
+  async content(id) { const d = await J(`https://assets.msn.com/content/view/v2/Detail/${cm}/${id}`), head = tm(`${d.updatedDateTime ? tz(d.updatedDateTime) : ''} | ${d.provider.name || ''}`), tail = share(d.sourceHref || '');
+    if (d.type === 'slideshow') return head + d.slides.map(s => `<img src="${s.image.url || ''}"><br><p>${s.title || ''}</p>${s.body || ''}`).join('') + tail;
+    return head + (d.body ? d.body.replaceAll('/>', '/><br>') : '') + tail; },
+  post(c) { qa(c, 'img[data-document-id]').forEach(i => i.src = 'https://img-s-msn-com.akamaized.net/tenant/amp/entityid/' + i.getAttribute('data-document-id').slice(18) + '.img'); } });
+SITES.msnTW = msn('zh-tw', msnTW);
+SITES.msnUS = msn('en-us', msnUS);
+
+const mstUrl = 'https://www.morningstar.com';
+SITES.mstar = { tabs: [['news/marketwatch', 'MarketWatch'], ['markets', '市場'], ['topics/stock-market-trends', '股市'], ['sections/stocks', '股票'], ['sections/bonds', '債市'], ['topics/interest-rates', '利率'], ['sections/economy', '經濟'], ['topics/inflation', '通膨'], ['topics/employment', '就業'], ['topics/trade-war', '貿易戰'], ['topics/etfs', 'ETF'], ['sections/funds', '基金']],
+  url: id => mstUrl + id,
+  async list(t, c) { const s = await Jp(`${mstUrl}/api/v2/${t}?page=${c.rr}`);
+    return t.startsWith('news/') ? s.page.map(h => ({ id: h.websiteURL, title: h.title, sub: tz(h.publishedDate), cls: 'fs12' })) : s.page.stories.map(h => ({ id: h.canonicalURL, title: h.headline.title, sub: tz(h.displayDate), cls: 'fs12' })); },
+  async content(id) { return q(await Dp(mstUrl + id), '[itemprop~="articleBody"][itemprop~="text"]').outerHTML + share(mstUrl + id); } };
+
+SITES.peInsights = { tabs: [['', 'Latest']],
+  async list(t, c) { const k = 3, out = [];
+    for (let i = 1; i < k; i++) qa(await Dp(`https://pe-insights.com/page/${(c.rr - 1) * k + i}?s=${t}&et_pb_searchform_submit=et_search_proccess&et_pb_include_posts=yes&et_pb_include_pages=yes`), 'h2.entry-title').forEach(h => out.push({ id: L(h.children[0], 'https://pe-insights.com'), title: h.textContent, sub: h.nextElementSibling.textContent, cls: 'fs12' }));
+    return out; },
+  async content(id) { const d = await Dp(id), a = q(d, 'section[data-id="4813b0f"]'); if (!a) throw 0;
+    return q(d, 'section[data-id="e95520d"]').outerHTML + '<br>' + a.outerHTML.replaceAll(/<span[\s\S]*?">/g, '') + share(id); } };
+
+SITES.pimco = { tabs: [['', 'Latest']],
+  async list(t, c) { const r = await Jp('https://www.pimco.com/ren/coveo/rest/search/v2?sitecoreItemUri=sitecore://web/{176550E2-E8CD-47BA-BDA2-4B9ACDDB7FEA}?lang=en-US&amp;ver=1&siteName=website-us-en', POST({ firstResult: (c.rr - 1) * 25, numberOfResults: 25, sortCriteria: '@publishz32xdate descending', cq: '(@z95xlanguage=="en-US") (@z95xlatestversion==1) (@source=="Coveo_web_index - Ren-PIMCO-PROD")' }));
+    return r.results.map(h => ({ id: h.ClickUri, title: h.title, cls: 'fs12' })); },
+  async content(id) { const d = await Dp(id); return (tm(`${q(d, 'time').textContent.trim()} | ${q(d, 'address').textContent.trim()}`) + qa(d, '.module-base.two-columns-with-media.gtm-navigation-title').map(h => h.outerHTML).join('') + share(id)).replace(/srcset="[\s\S]*?"/g, '').replaceAll('src="/', 'src="https://www.pimco.com/'); } };
+
+const tv = 'https://tw.tradingview.com';
+SITES.reuters = { tabs: [['market:bond,crypto,economic,etf,forex,futures,index,stock', '最新'], ['market:forex', '外匯'], ['market:bond', '債市'], ['market:stock', '股市'], ['market:index', '指數'], ['market:futures', '期貨'], ['market:economic', '經濟'], ['market:crypto', '加密貨幣'], ['market:etf', 'ETF'], ['area:WLD', '全球'], ['area:AME', '美國'], ['area:EUR', '歐洲'], ['area:ASI', '亞洲'], ['area:OCN', '大洋洲'], ['area:AFR', '非洲']],
+  url: id => tv + id,
+  async list(t) { return (await Jp(`https://news-mediator.tradingview.com/news-flow/v2/news?filter=lang:zh-Hant&filter=${t}&filter=provider:reuters&client=screener`)).items.map(h => ({ id: h.storyPath, title: h.title })); },
+  async content(id) { const d = await Dp(tv + id); return tm(`${tz(q(d, 'time').dateTime)} | ${q(d, '.container-S9SJ08EW span').textContent}`) + q(d, '.body-KX2tCBZq.body-pIO_GYwT.content-pIO_GYwT').outerHTML + share(tv + id); } };
+
+const nl = 'https://www.thenewslens.com/';
+SITES.newslens = { tabs: [['latest-article/', '最新'], ['event-tag/380574-2025川普對等關稅/', '對等關稅'], ['tag/22338/', '川普'], ['category/economy/', '經濟'], ['category/business/', '商業'], ['category/personal-finance/', '理財'], ['tag/5260/', '美債'], ['category/tech/', '科技'], ['tag/3503/', '供應鏈'], ['tag/30/', '台灣'], ['category/world/', '國際'], ['category/us-canada/', '美加'], ['tag/83/', '美國'], ['category/europe/', '歐洲'], ['category/china/', '中國'], ['category/indo-pacific/', '印太'], ['tag/64/', '日本'], ['category/latin-america/', '拉美'], ['category/middle-east/', '中東'], ['category/africa/', '非洲'], ['author/BBC/', 'BBC中文'], ['author/cnataiwan/', '中央社'], ['category/arts-culture/', '藝文'], ['category/literature/', '文學'], ['category/movie-tv/', '影劇'], ['category/health/', '健康'], ['category/lifestyle/', '生活'], ['category/psychology/', '心理'], ['category/language/', '語文'], ['author/bookdigest/', '書摘'], ['author/editor/', '轉載']],
+  async list(t, c) { const d = await Dp(nl + t + (c.rr == 1 ? '' : 'page' + c.rr)), hh = qa(d, 'h3');
+    return (hh.length ? hh : qa(d, 'div.item-title.h6')).map(h => ({ id: L(q(h, 'a'), nl), title: q(h, 'a').textContent.trim() })); },
+  async content(id) { const d = await Dp(id); return tm(q(d, 'div.item-froms').textContent.replace(/\s+/g, ' ')) + q(d, 'section.item.article-body').outerHTML + share(id); } };
+
+const sn = 'https://cj.sina.com.cn/k/api/article/lists_by_author';
+SITES.sina = { tabs: [['sinago_finance_usstocks_feed', '美股'], ['2183570524', '雪球']], cvt: 1,
+  async list(t, c) { const num = /[0-9]/.test(t);
+    const r = await Jp(num ? `${sn}?uid=${t}&page=${c.rr}&count=20` : `https://api.cj.sina.cn/transmit?pid=finance_wap_proxy_fl_1663832597&smartFlow=${t}&up=${c.rr - 1}&pageSize=30`);
+    return (num ? r.result.data.lists : r.data).map(h => ({ id: num ? h.url : h.wapurl, title: s2t(h.title) })); },
+  async content(id, c) { const d = await Dp(id), fix = h => h.replace(/src="data:image[\s\S]*?data-src/g, 'src');
+    return /[0-9]/.test(c.t) ? tm(q(d, '.date-source').textContent) + fix(q(d, '#artibody').outerHTML) + share(id) : tm(q(d, 'time').textContent.replace(/\s+/g, ' ')) + fix(q(d, 'section.art_pic_card.art_content').outerHTML) + share(id); } };
+
+SITES.ssga = { tabs: [['', 'Latest']],
+  async list(t, c) { return (await J('https://www.ssga.com/public-api/aem/v2/search?geoloc=us:en&roleproduct=institutional&site=ssmp&n=Insights')).results.slice((c.rr - 1) * 25, c.rr * 25).map(h => ({ id: h.l, title: h.k, sub: h.t, cls: 'fs12' })); },
+  async content(id) { const g = qa(await Dp(id), '.aem-GridColumn.aem-GridColumn--default--12.aem-GridColumn--tablet--12.aem-GridColumn--phone--12');
+    return (g[0]?.outerHTML ?? '') + (g[1]?.outerHTML ?? '').replaceAll('src="/', 'src="https://www.ssga.com/us/en/') + share(id); } };
+
+SITES.substack = { tabs: [['investmacro', 'COT'], ['altgoesmainstream', 'Alt Goes Mainstream']],
+  url: (id, c) => `https://${c.t}.substack.com/p/${id}`,
+  async list(t, c) { return (await Jp(`https://${t}.substack.com/api/v1/archive?sort=new&limit=20&offset=${(c.rr - 1) * 20}`)).map(h => ({ id: h.slug, title: h.title, cls: 'fs12' })); },
+  async content(id, c) { const s = await Jp(`https://${c.t}.substack.com/api/v1/posts/${id}`); return tm(tz(s.updated_at)) + `<p>${s.subtitle}</p>` + s.body_html + share(this.url(id, c)); } };
+
+SITES.technews = { tabs: [['technews.tw/', '最新'], ['technews.tw/category/semiconductor/', '半導體'], ['technews.tw/category/component/', '零組件'], ['finance.technews.tw/', '財經'], ['technews.tw/category/internet/', '網路'], ['technews.tw/category/cutting-edge/', '尖端科技'], ['technews.tw/topics/', '系列專題'], ['technews.tw/category/natural-science/環境科學/', '環境科學'], ['technews.tw/category/能源科技/', '能源科技']],
+  async list(t, c) { const d = await Dp(`https://cdn.${t}page/${c.rr}`), m = qa(d, 'h3.list_post_title');
+    return m.length ? m.map(h => ({ id: h.firstChild.href, title: h.textContent.trim() })) : qa(d, 'h1.entry-title').map(h => ({ id: h.firstChild.href, title: h.firstChild.title })); },
+  async content(id) { const d = await Dp(id.replace('https://', 'https://cdn.').replace('finance.', '')), cp = q(d, '.copy');
+    return tm((cp ? q(d, '.date') : d.querySelectorAll('span.body')[1]).textContent) + (cp ? cp.outerHTML : q(d, '.bigg').outerHTML + q(d, '.indent').outerHTML) + share(id); } };
+
+const ud = 'https://udn.com';
+const udnItem = h => ({ id: h.titleLink.split('?')[0], title: h.title });
+SITES.udn = { tabs: [['id=&channelId=1&cate_id=0&type=breaknews', '最新'], ['channelId=2&type=cate_latest_news&cate_id=6638', '要聞'], ['channelId=2&type=cate_latest_news&cate_id=6645', '股市'], ['channelId=2&type=cate_latest_news&cate_id=7225', '全球'], ['channelId=2&type=subcate_articles&cate_id=7225&sub_id=124373', '美國關稅'], ['channelId=2&type=subcate_articles&cate_id=7225&sub_id=6811', '全球財經'], ['channelId=2&type=cate_latest_news&cate_id=6644', '產經'], ['channelId=1015&type=cate_latest_news&cate_id=0', '雜誌'], ['channelId=2&type=cate_latest_news&cate_id=6649', '生活']],
+  url: id => U(id, ud),
+  async list(t, c) { const f = async n => (await J(`${ud}/api/more?${t}&page=${n}`)).lists, k = (await f(c.rr - 1)).length < 18 ? 5 : 1;
+    return (await Promise.all([...Array(k)].map((_, i) => f((c.rr - 1) * k + i)))).flat().map(udnItem); },
+  async search(k, c) { const u = k === 'ETF' ? `${ud}/api/more?id=tag:${k}&channelId=2&type=searchtag&page=${c.rr}` : `${ud}/api/more?channelId=2&type=searchword&id=search:${k}&page=${c.rr}`;
+    return (await Jp(u)).lists.map(h => ({ id: h.titleLink, title: h.title })); },
+  async content(id) { const d = await Dp(U(id, ud)); return tm(q(d, '.authors').textContent) + q(d, '.article-content').outerHTML + share(U(id, ud)); } };
+
+const um = 'https://money.udn.com/';
+const umList = async u => qa(await Dp(u), '.story__content a').map(h => ({ id: L(h, um).split('?')[0], title: h.title }));
+SITES.udnMoney = { tabs: [['0', '即時'], ['10846', '要聞'], ['5588', '國際'], ['5590', '證券'], ['12017', '金融'], ['11111', '期貨'], ['5592', '理財'], ['5591', '產業'], ['5589', '兩岸'], ['5593', '房市'], ['5595', '專欄'], ['5596', '品味'], ['122327', 'OFF學']],
+  list: (t, c) => umList(`${um}rank/ajax_newest/1001/${t}/${c.rr}`),
+  search: (k, c) => umList(`${um}search/result/1001/${k}/${c.rr}`),
+  async content(id) { const d = await Dp(id); return tm(`${q(d, 'time').textContent} | ${q(d, '.article-body__info').textContent}`) + q(d, '.article-body__editor').outerHTML + share(id); } };
+
+// 財訊 GraphQL（查詢字串精簡為實際用到的欄位）
+const wl = 'https://www.wealth.com.tw/';
+const WQ = {
+  list: 'query Articles($offset:Int,$limit:Int,$type:ArticleType,$searchTerm:String,$authorId:ID,$viewOrderType:ArticleViewOrderType){articles(offset:$offset,limit:$limit,type:$type,searchTerm:$searchTerm,authorId:$authorId,viewOrderType:$viewOrderType){id title}}',
+  cat: 'query Category($id:ID!,$offset:Int,$limit:Int,$type:ArticleType,$viewOrderType:ArticleViewOrderType){category(id:$id){id name articles(offset:$offset,limit:$limit,type:$type,viewOrderType:$viewOrderType){id title}}}',
+  one: 'query Article($id:ID!,$token:String){article(id:$id,token:$token){id title cover coverText content releasedAt authors{name}}}' };
+const gql = async (operationName, query, variables) => (await Jp(wl + 'graphql', POST({ operationName, variables, query }, 1))).data;
+SITES.wealth = { tabs: [["Articles|", "最新"], ["Articles|bd088d2c-f76a-4187-8673-1ae412cd6356", "謝金河"], ["Category|95f4329c-bcf4-47c4-b133-879bb862b479", "財經茶水間"], ["Category|2c6379e9-7527-442b-880a-bb9552689e06", "國際"], ["Category|87259978-8ff6-465c-b552-c33f69f6432e", "投資理財"], ["Category|450cbbed-c577-4d8e-a689-8e90b4f8bac7", "財經指標"], ["Category|d1354fa3-82bf-42e6-84ad-9e36d7615892", "金融圈"], ["Category|79c03f3f-d546-4551-a05f-c6d38e5579ca", "科技"], ["Category|3187845b-57fb-4336-bc4b-4f30cbeb642c", "企業"], ["Category|dd2b5859-96aa-42bb-b5cc-08e6c7c8728e", "生醫"], ["Category|800e2b3c-0352-4fba-aea2-01fff6b16015", "地產"], ["Category|352be1d4-7ce8-42b8-9a84-0f491f7927ea", "政經"], ["Category|de408237-667e-4594-abd8-8106ba567324", "健康醫療"], ["Category|2eb0f6be-d8bb-447d-b067-e17601f44056", "美食旅遊"], ["Category|2492cf34-afd8-40ee-95de-6f340988ab22", "品味人生"]],
+  url: id => wl + 'articles/' + id,
+  async list(t, c) { const [op, id] = t.split('|'), page = { offset: (c.rr - 1) * 50, limit: 50 };
+    const d = op === 'Category' ? (await gql('Category', WQ.cat, { id, type: null, ...page, viewOrderType: null })).category.articles : (await gql('Articles', WQ.list, { authorId: id || null, type: 'ARTICLE', ...page, viewOrderType: null })).articles;
+    return d.map(h => ({ id: h.id, title: h.title })); },
+  async search(k, c) { return (await gql('Articles', WQ.list, { offset: (c.rr - 1) * 50, limit: 50, searchTerm: k, viewOrderType: null })).articles.map(h => ({ id: h.id, title: h.title })); },
+  async content(id) { const a = (await gql('Article', WQ.one, { id })).article, img = s => `<img src="https://static.wealth.com.tw/${s}">`;
+    const body = JSON.parse(a.content).map(b => b.type === 'p' ? '<p>' + b.children.map(x => x.type === 'link' ? `<a href="${x.url}">${x.children[0].text}</a>` : x.text).join('') + '</p>'
+      : b.type === 'image_figure' ? b.children.map(x => x.type === 'image' ? img(x.src) : x.type === 'image_caption' ? `<p class="fs10">${x.children[0].text}</p>` : '').join('') : '').join('');
+    return tm(`${tz(a.releasedAt)} | ${a.authors[0].name}`) + img(a.cover) + tm(a.coverText) + body + share(this.url(id)); } };
+
+const ws = 'https://api-one-wscn.awtmt.com/apiv1/';
+SITES.wscn = { tabs: [['global', '最新'], ['shares', '股市'], ['bonds', '債市'], ['commodities', '商品'], ['forex', '外匯'], ['tmt', '科技'], ['ai', 'AI']], cvt: 1,
+  url: id => 'https://wallstreetcn.com/' + id,
+  async list(t, c) { const s = await J(`${ws}content/information-flow?accept=article,chart&action=upglide&limit=20&channel=${t}&cursor=${c.cursor}`), out = []; c.cursor = s.data.next_cursor;
+    s.data.items.forEach(h => { const r = h.resource;
+      if (h.resource_type !== 'topic' && h.resource_type !== 'theme') out.push({ id: `${h.resource_type}s/${r.id}`, title: s2t(r.title) });
+      else r.contents.forEach(d => out.push({ id: `${d.resource_type}s/${d.resource.id}`, title: s2t(`【${r.title}】${d.resource.title}`) })); });
+    return out; },
+  async search(k, c) { const s = await J(`${ws}search/article?limit=20&query=${k}&cursor=${c.cursor}`); c.cursor = s.data.next_cursor; return s.data.items.map(h => ({ id: 'articles/' + h.id, title: s2t(h.title) })); },
+  async content(id) { const s = await J(`${ws}content/${id}?extract=0`); return tm(tz(s.data.display_time * 1000)) + s.data.content + share(this.url(id)); } };
+
+// Yahoo 奇摩（新聞 + 影音共用 stream API）
+const yaTW = 'https://tw.news.yahoo.com';
+const yaStream = (t, offset, limit) => Jp(yaTW + '/_td-news/api/resource', POST({ requests: { g0: { resource: 'ApacStreamService', operation: 'read', params: { category: 'LISTID:' + t, forceJpg: true, releasesParams: { limit, offset }, ncpParams: { query: { adsSlotsEnabled: false, id: 'editorial-list', namespace: 'abu' } }, useNCP: true, useCG: true, useCGV2: true, batches: { pagination: true, size: limit, timeout: 1300, total: 200 } } } },
+  context: { bkt: 't2-pc-twnews-article-r2', crumb: '/U2xgjMOLVZ', intl: 'tw', lang: 'zh-Hant-TW', prid: '0hburkpk6bmaf', region: 'TW', site: 'news', tz: 'Asia/Taiwan' } }, 1)).then(r => r.g0.data.stream_items);
+const yaVideo = h => ({ id: h.id, img: h.images.original.url, title: h.title, sub: tz(h.pubtime) + (h.publisher ? ' | ' + h.publisher : ''), date: h.pubtime, vid: [`https://video.media.yql.yahoo.com/v1/video/sapi/hlsstreams/${h.id}.m3u8`, h.url] });
+const yaTabs = [['cff206bf-9612-4903-9863-a9ad12319b12', '焦點'], ['b11aeba6-28c8-47bd-b0d8-96b89a20d817', '即時'], ['a8a208bf-23e1-4950-8aba-8a8d1c0c2da5', '財經'], ['f10835b8-98fe-48b4-a506-023937ab0a4b', 'Yahoo 特派'], ['4e1fb4b1-9bf1-4d00-81a1-64001c935310', '股匯市'], ['cdbe8dd0-22d4-11ea-bbfb-7e2fb6871bd3', '台股盤勢'], ['9f0e62c0-22d5-11ea-bede-345eb8f1edf4', '國際財經'], ['e9628320-22d4-11ea-9ef0-2fabb53ab0e9', '基金動態'], ['381351b0-6d8c-11e9-bb53-0fc098ecd9a1', '雜誌'], ['ad05d340-22d5-11ea-9db1-fe39a6582c47', '研究報告'], ['70394000-22d5-11ea-bef4-114a94a8f820', '小資理財'], ['875b56b0-22d5-11ea-95cf-d43d8a1a8360', '專家專欄'], ['ebb0818f-c3e6-4c43-ab06-7fabe34c02f5', '產業'], ['65c6fa3b-b4c8-42e7-afed-c468a927d71f', '國際'], ['9336b431-7f5d-4dba-b06d-0dce56fb3f8f', '娛樂'], ['47409191-3f19-48a5-b99a-b7a19c5152f1', 'Yahoo'], ['1af9d85f-9f45-4f07-a290-d6116fcd7e94', 'BBC'], ['fbe20d0c-5704-4a52-a6dd-862b105734a8', '中時'], ['e9162370-a63f-41e1-b6ab-a2ca4bc88aa3', '三立'], ['841ae727-aaf4-4d96-89e8-6023380a5f0d', 'TVBS'], ['d1c5195f-8c50-441f-8d4f-192505ff481a', '公視'], ['616c3db4-1af4-4d9a-90c2-e8d5b61fdca8', '中天'], ['24a219a6-e124-4d54-85c0-da53c42dad3f', '聯合'], ['1eeeee88-4e98-49f5-9283-d95b59faa8d0', '東森'], ['92e62bbd-f6b0-4ff2-ae60-da5e92602b8b', 'CWANT'], ['15344921-beff-4849-8c1e-799f00eb6104', '壹蘋'], ['15fd91e7-7935-439f-a2a9-caea96a5c3db', '鏡週刊'], ['81870ef4-46f4-4ed2-a2b3-d436b9b85c06', 'NOWNews'], ['80c8c637-4f0d-4df0-8c2e-d66523148f6d', '台視'], ['75f58300-9102-4339-a493-1e2f3e31313c', '民視'], ['f0caaf82-30b3-4e6c-a2eb-aa9577dbe7d4', '華視'], ['483b66c7-0238-411e-be93-53e1478272d3', '新頭殻'], ['71b213f3-88c4-41fe-b9f0-a59e9045e2d0', '風傳媒'], ['275994b0-0e8a-11eb-9ffd-16766ba98f36', 'BBC中文'], ['bd00c410-4b30-4245-abf8-d23656709efa', 'Latest'], ['db1d46e0-a969-11e9-bff5-6dfdb80d79cf', 'Stock Market News'], ['04d9350a-bbd1-4787-95be-740cc5ee8852', 'Earnings'], ['0897608a-7d79-47df-9377-b07bd22b0fde', 'Yahoo Finance'], ['ed5c8883-d951-4e70-87b3-9f8f375fb410', 'Premium News'], ['dffbd430-02a2-11e7-bcfc-437e9432ca73', 'Tech'], ['b1f0c990-db7a-11e7-a937-0d92c86f9da1', 'Crypto']];
+SITES.yahooTW = { tabs: yaTabs,
+  async list(t, c) { t = t.replace(/__$/, '');
+    const data = await yaStream(t, (c.rr - 1) * 50, 50);
+    if (t === '00390a14-17cc-49d2-9e32-79365335f0ca') return data.map(yaVideo);
+    return data.map(h => ({ id: h.url, title: h.title, sub: `${tz(h.pubtime)} | ${h.publisher}` })); },
+  async search(k, c) { const n = 3, out = [];
+    for (let i = 0; i < n; i++) (await Jp(`${yaTW}/_td-news/api/resource/NuwaSearchService.newsSearch;loadMore=true;query=${k};offset=${n * 10 * (c.rr - 1) + i * 10}`)).data.forEach(h => out.push({ id: yaTW + h.url, title: h.title, sub: `${h.published_at} | ${h.provider_name}` }));
+    return out; },
+  async content(id) { return q(await Dp(id), 'article').innerHTML.replaceAll('data-src=', 'src=') + share(id); },
+  post(c) { qa(c, 'header').forEach(h => h.remove()); qa(c, 'p').forEach(p => p.textContent.trim() === '' && !p.children.length && p.remove()); } };
+
+SITES.ytn = { tabs: [['mcd=0117&hcd=03', '放送'], ['mcd=0117&hcd=04', '音樂'], ['mcd=0117&hcd=05', '電影'], ['mcd=0117&hcd=17', '專訪'], ['mcd=0117&hcd=15', '議題'], ['mcd=0117&hcd=20', '焦點'], ['mcd=0117&hcd=18', 'YTN Star News'], ['mcd=0103&hcd=', '社會'], ['mcd=0115&hcd=', '全國'], ['mcd=0101&hcd=', '政治'], ['mcd=0102&hcd=', '經濟'], ['mcd=0104&hcd=', '國際'], ['mcd=0106&hcd=', '文化']], ko: 1,
+  url: id => 'https://www.ytn.co.kr/_ln/' + id,
+  async list(t, c) { const host = t.startsWith('mcd=0117') ? 'star' : 'www', r = JSON.parse(await T(P(`https://${host}.ytn.co.kr/ajax/getMoreNews.php`), { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8' }, body: `${t}&page=${c.rr}` }));
+    return r.data.map(a => { const id = a.m_cd + '_' + a.join_key; return { id, img: a.img, title: a.title, body: tm(a.n_date) + (a.m_file_link ? `<video id="video-${id}" class="video-js" style="width:100%;height:auto" playsinline controls></video>` : '') }; }); },
+  async content(id) { const d = await Dp(this.url(id)); return (q(d, '.arti_summary')?.innerHTML ?? '') + (q(d, '#CmAdContent')?.outerHTML ?? '') + share(this.url(id)); },
+  post(c, id) { qa(c, 'img').forEach(i => { if (i.dataset.src) i.src = i.dataset.src; i.outerHTML += `<p class="fs10">${i.alt}</p>`; });
+    const v = q(c, 'video'); if (v) attachHls(v, `https://mpeg4.ytn.co.kr/general/_definst_/mp4:general/mov/${id.slice(5, 9)}/${id.slice(9, 13)}/${id.slice(5)}_z.mp4/playlist.m3u8`, true);
+    qa(c, '#CmAdContent span').forEach(s => s.innerHTML = s.innerHTML.split(/<br\s*\/?>/i).map(x => x.trim()).filter(Boolean).map(x => `<p>${x}</p>`).join('')); } };
+
+// ===== 影音來源 =====
+const hms = (sec, scale) => { const s = Math.max(0, Math.floor(sec / scale)), h = Math.floor(s / 3600), p = x => String(x).padStart(2, '0'); return (h ? p(h) + ':' : '') + p(Math.floor(s % 3600 / 60)) + ':' + p(s % 60); };
+const vidItem = (id, img, title, date, dur, scale, m3u8, url, by = '') => ({ id, img, title, date, vid: [m3u8, url], sub: `${by ? by + '<br>' : ''}${tz(date)} | <b class="fs10">${hms(dur, scale)}</b>` });
+const sortV = a => a.sort((x, y) => new Date(y.date) - new Date(x.date));
+
+SITES.yahooVideo = { tabs: [['00390a14-17cc-49d2-9e32-79365335f0ca', 'Latest'], ['3058c878-ce30-48f5-93ed-567dfcf3e07b', 'Editor’s Picks'], ['2d4617cb-4448-4bbe-be69-507820ee12be', 'Investing & Market Insights'], ['9657ccb4-0423-4420-94de-024c54839a21', 'Trending Stocks'], ['e799ec4c-02d3-477d-ba05-e8bb5c88bfc8', 'Tech News'], ['aa2ec37b-b63e-4154-b9bd-18e0b14bb1e7', 'Asking for a Trend'], ['d27bc0dd-04f8-4a61-8b08-9c7c6cc3169f', 'Catalysts'], ['9a665a61-55bd-43bc-8657-6eb984ef9a37', 'Market Domination'], ['0c9d1849-74a9-459f-9131-a9cee22acc8e', 'Morning Brief'], ['739eb51e-bc2e-4bd2-99a8-6793977028ed', 'Market Domination Overtime']],
+  async list(t, c) { return (await yaStream(t, 0, 20)).slice((c.rr - 1) * 50, c.rr * 50).map(yaVideo); } };
+
+SITES.bbgVideo = { tabs: [['markets;bbiz;technology;cryptocurrencies;pursuits', 'Latest'], ['markets', 'Markets'], ['bbiz', 'Business'], ['technology', 'Technology'], ['cryptocurrencies', 'Crypto'], ['pursuits', 'Pursuits']],
+  async list(t, c) { return sortV((await Jp(`https://personalization.bloomberg.com/user/recommendations/cfru?timezoneOffset=-28800000&limit=50&resourceTypes=Video&offset=${(c.rr - 1) * 30}&includedSites=${t}`))
+    .map(h => vidItem(h.assetID, h.thumbnailUrl, h.headline, h.publishedAt, h.duration, 1000, `https://www.bloomberg.com/media-manifest/videos/android/WiFi/${h.assetID}.m3u8`, h.url))); } };
+
+const msnKey2 = 'apikey=0QfOX3Vn51YCzitbLaRkTTBadtWpgTN8NZLW0C1SEM';
+SITES.msnVideo = { tabs: [['vid-4k3nj4ageev4xbh5ka3xq2xv0au7qyya0p2bt0w8tvx9u0x895rs', 'CNBC'], ['money video', 'Money'], ['vid-9sg538d8084xdac9cqur3c8fr7gyh8mehuf2f55ssbmcapc6hrha', 'CBS'], ['vid-vvpqk5ypg9f3g4ypq6ahsrf0tu0bu56i7vh63n3tseid8uk4mkvs', 'Washington Post'], ['WATCH', 'MSN'], ['lifestyle video', 'Lifestyle'], ['entertainment video', 'Entertainment']],
+  async list(t, c) { const out = [], v = (h, id) => out.push(vidItem(id, h.images[0].url, h.title, h.publishedDateTime, h.videoMetadata.playTime, 1, h.externalVideoFiles[1].url, h.url, h.provider.name));
+    if (t.startsWith('vid')) for (let i = 0; i < 2; i++) { const n = (c.rr - 1) * 2 + i; (await J(`${msnApi}providerfullpage?market=en-us&timeOut=10000&ocid=finance-data-feeds&${msnKey}&CommunityProfileId=${t}&cm=en-us&newsSkip=${12 * n}&query=newest&$skip=${n}`)).sections[0].cards.filter(h => h.type == 'video').forEach(h => v(h, h.id)); }
+    else (await J(`https://assets.msn.com/service/MSN/Feed/me?${msnKey2}&cm=en-us&contentType=video&query=${t}&queryType=myfeed&$top=50&$skip=${(c.rr - 1) * 50}`)).value[0].subCards.forEach(h => v(h, h.sourceId));
+    return sortV(out); } };
+
+SITES.reutersVideo = { tabs: [['Editors_Picks', 'Editor’s Picks'], ['World_News_US', 'World News'], ['Breakingviews', 'Breakingviews'], ['MarketsNow', 'Markets Now'], ['6ffc0233e09c26943b265ef3abd575b2d872818b', 'Business'], ['Moments_Of_Innovation', 'Innovations'], ['sustainable-business', 'Sustainable Business'], ['5067a8733f8a8fe097f3098427c3b0acc6708a7b', 'Environment'], ['d45538fb92ef02a065c15e16d3dd6a297c2ae7d7', 'Technology'], ['lifestyleus', 'Lifestyle'], ['4ccf1d535d893e464710e92b6722e47e8a3524df', 'Oddly Enough'], ['189f8813eb619acad6694531e1004d4fcae3c097', 'Entertainment']],
+  async list(t, c) { const s = await J(`https://www.reuters.com/pf/api/v3/content/fetch/video-playlist-by-collection-v1?query=${encodeURIComponent(JSON.stringify({ collection_alias: 'featured-video', offset: (c.rr - 1) * 20, size: 20, website: 'reuters' }))}&d=284&mxId=00000000&_website=reuters`);
+    return sortV(s.result.channels.find(x => x.id === t).videos.map(h => vidItem(h.id, h.thumbnail.url, h.title, h.published_time, h.duration, 1, h.source.hls, 'https://www.reuters.com/video/watch/id' + h.id))); } };
+
+SITES.wsjVideo = { tabs: [['', 'Latest'], ['&type=wsj-section&query=News', 'News'], ['&type=wsj-subsection&query=World', 'World News'], ['&type=wsj-section&query=Tech', 'Business'], ['&type=wsj-subsection&query=Markets', 'Markets'], ['&type=wsj-subsection&query=Economy', 'Economy'], ['&type=wsj-subsection&query=Small+Business', 'Entrepreneurship'], ['&type=wsj-section&query=Tech', 'Tech'], ['&type=wsj-subsection&query=Management', 'Management'], ['&type=wsj-section&query=Opinion', 'Opinion'], ['&type=wsj-section&query=Lifestyle', 'Life & Culture'], ['&type=playlist&query=Most+Viewed+WSJ+Videos', 'Most Popular']],
+  async list(t, c) { return sortV((await J(`https://video-api.shdsvc.dowjones.io/api/legacy/find-all-videos?lang=en-us&count=50${t}&page=${c.rr - 1}`)).items
+    .map(h => vidItem(h.id.replace(/[{}]/g, ''), h.thumbnailList[0].url.split('?')[0], h.name, h.formattedCreationDate, h.duration, 1, h.hls, h.linkURL))); } };
+
+// ===== 筆記（後端 GitHub repo） =====
+const NB = (body, h, extra = '') => `<div class="note-block">${body}<div class="d-flex justify-content-between align-items-center"><span class="time fw-normal">${tz(h.timestamp)}</span><div class="d-flex gap-0 align-items-center">${extra}<button type="button" class="btn btn-light position-relative sepia opacity-50 copy-note-btn" data-act="copy">${svg('copy')}</button></div></div></div><hr>`;
+const paras = s => `<p>${s.replaceAll('\n\n', '</p><p>').replaceAll('\n', '</p><p>')}</p>`;
+async function notesHtml(lines) {
+  let out = `<div class="text-end"><button type="button" class="btn btn-light position-relative sepia opacity-50 copy-note-btn copy-all" data-act="copy">${svg('copy')}</button></div>`, n = 0;
+  for (const s of lines) { if (!s) continue; const h = JSON.parse(s), c = h.content; let b;
+    if (h.src) b = NB(paras(c), h, `<a class="fs10 p-1" href="${h.src}" target="_blank">原文</a>` + (h.id ? `<button type="button" class="btn btn-light position-relative sepia opacity-50" data-act="dl" data-s="${h.siteName}" data-id="${h.id}">${svg('download')}</button>` : ''));
+    else if (c.startsWith('http')) b = NB(`<p><a href="${c.split('?')[0]}" target="_blank">原文連結</a></p>`, h);
+    else if (c.endsWith('heic">')) { try { const blob = await (await fetch(c.match(/https[\s\S]*?heic/)[0])).blob(); b = NB(`<p><img src="${URL.createObjectURL(await (await lib('heic'), heic2any)({ blob, toType: 'image/jpeg' }))}"></p>`, h); } catch (e) { console.error('HEIC 轉換失敗', e); continue; } }
+    else b = NB(paras(c), h);
+    out += b; n++; }
+  return n ? out.replace(/<hr>$/, '') : '<p>尚無內容</p>'; }
+const mdToHtml = a => a.filter(Boolean).map(s => { const t = JSON.parse(s).content, r = marked.parse(t); return (r.replace(/^<p>|<\/p>\n?$/g, '') === t ? t : r) + '<hr>'; }).join('');
+
+let noteCat = '';
+SITES.note = { tabs: [['daily', '每日筆記'], ['idea', '點子'], ['speak', '英文']],
+  async list(t, c) { noteCat = t; return (await J(`${backendUrl}/note/list?category=${t}&rr=${c.rr}`)).map(h => ({ id: h, title: h.replace('.txt', ''), cls: t === 'speak' ? 'fs12' : '' })); },
+  async content(id) { const r = await fetch(`${backendUrl}/note/read`, POST({ category: noteCat, path: id }, 1)); if (!r.ok) throw 0; const a = await r.json(); return noteCat === 'speak' ? (await lib('marked'), mdToHtml(a)) : notesHtml(a); } };
+['daily', 'idea', 'speak'].forEach(k => SITES[k] = { tabs: [], async search(w) { return [{ raw: await notesHtml(await J(`${backendUrl}/note/search?category=${k}&q=${encodeURIComponent(w)}`)) }]; } });
+
+// ===== 共通旗標 =====
+['blk', 'boa', 'gsam', 'invesco', 'ishares', 'jpm', 'jpmpb', 'ms', 'msnUS', 'mstar', 'peInsights', 'pimco', 'ssga', 'substack', 'yahooTW'].forEach(k => SITES[k].tr = 1);
+['apollo', 'ft', 'mstar', 'peInsights', 'substack', 'yahooTW', 'msnUS'].forEach(k => SITES[k].tl = 1);
+['eastMoney', 'jin', 'sina', 'wscn'].forEach(k => SITES[k].cvt = 1);
+['bii', 'blk', 'ishares', 'boa', 'jpm', 'jpmpb', 'cna', 'reuters'].forEach(k => SITES[k].noPage = 1);   // 無分頁來源：捲到底不再載入
+
+// ===== 首頁按鈕分組（名稱, 標籤）=====
+const GROUPS = [
+  [['lineToday', 'LINE'], ['yahooTW', '奇摩'], ['msnTW', 'MSN 台灣'], ['udn', '聯合'], ['cna', '中央社'], ['newslens', '關鍵評論網'], ['cnyes', '鉅亨'], ['wscn', '華爾街見聞'], ['reuters', '路透'], ['ctee', '工商'], ['udnMoney', '經濟'], ['businessToday', '今周刊'], ['businessWeekly', '商周'], ['wealth', '財訊'], ['bbc', 'BBC'], ['dw', '德國之聲'], ['bnext', '數位時代'], ['technews', '科技新報'], ['cnyeshao', '鉅亨號'], ['jin', '金十'], ['sina', '新浪'], ['eastMoney', '東方'], ['msnUS', 'MSN'], ['ft', 'FT'], ['mstar', 'MStar'], ['isbl', 'ISABELNET'], ['apollo', 'Apollo'], ['blk', 'BlackRock'], ['ishares', 'iShares'], ['bii', 'BII'], ['jpm', 'JPM'], ['pimco', 'PIMCO'], ['gsam', 'GSAM'], ['ms', 'MS'], ['jpmpb', 'JPM PB'], ['boa', 'BOA'], ['ssga', 'SSGA'], ['invesco', 'Invesco'], ['peInsights', 'PEI'], ['substack', 'Substack'], ['liveABC', '每日'], ['note', '筆記']],
+  [['msnVideo', 'MSN'], ['yahooVideo', 'Yahoo'], ['wsjVideo', 'WSJ'], ['bbgVideo', 'Bloomberg'], ['reutersVideo', 'Reuters']]];
+const FAQ = [['cnyes', '鉅亨', '盤後'], ['wscn', '華爾街見聞', '美股'], ['ctee', '工商', '美債'], ['udnMoney', '經濟日報', '日股'], ['udn', '聯合', 'ETF']];   // [站, 標題, 關鍵字]
+const SEARCH = [['lineToday', 'LINE'], ['yahooTW', '奇摩'], ['cna', '中央社'], ['cnyes', '鉅亨'], ['wscn', '華爾街見聞'], ['ctee', '工商'], ['wealth', '財訊'], ['udnMoney', '經濟日報'], ['businessToday', '今周刊'], ['businessWeekly', '商周'], ['daily', '筆記'], ['idea', '點子'], ['speak', '英文']];
+
+
+// ===================== 介面邏輯 =====================
+const html = document.documentElement, listEl = $('list');
+const NAME = Object.fromEntries([...GROUPS.flat(), ...SEARCH]);
+const wide = matchMedia('(min-width:1100px)'), dark$ = matchMedia('(prefers-color-scheme:dark)');
+let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); };
+
+// ---------- 偏好 ----------
+const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
+const isDark = () => pref.theme === 'dark' || (pref.theme === 'auto' && dark$.matches);
+function applyTheme() {
+  const d = isDark(); html.dataset.theme = d ? 'dark' : 'light';
+  document.querySelector('meta[name=theme-color]').content = d ? '#0e1519' : '#eef2f3';
+  $('themeBtn').innerHTML = svg(d ? 'sun' : 'moon');
+  document.querySelectorAll('#themeSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === pref.theme));
+}
+function setScale(v, save = true) {
+  pref.scale = Math.max(80, Math.min(200, Math.round(v / 5) * 5)); html.style.setProperty('--scale', pref.scale / 100);
+  $('szRange').value = pref.scale; $('szVal').textContent = `${pref.scale}%${pref.scale === 100 ? '（預設）' : ''}`; if (save) store.set('scale', pref.scale);
+}
+function setSwitch(id, key, attr) { const on = pref[key]; $(id).setAttribute('aria-checked', on); html.dataset[attr] = on ? 'on' : 'off'; }
+function applyPrefs() {
+  applyTheme(); setScale(pref.scale, false); html.dataset.font = pref.font;
+  document.querySelectorAll('#fontSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === pref.font));
+  setSwitch('swDim', 'dim', 'dim'); setSwitch('swTr', 'autoTr', 'tr'); $('readCount').textContent = `已記錄 ${read.size} 篇`;
+}
+
+// ---------- 已讀 ----------
+let readArr = store.get('read', []); const read = new Set(readArr);
+const rkey = (site, id) => (site + '|' + id).slice(0, 220);
+function markRead(k) { if (read.has(k)) return; read.add(k); readArr.push(k); if (readArr.length > 3000) read.delete(readArr.shift()); store.set('read', readArr); $('readCount').textContent = `已記錄 ${read.size} 篇`; }
+
+// ---------- 面板 ----------
+const lockSync = () => document.body.classList.toggle('lock', [...document.querySelectorAll('.sheet.open')].some(s => s.id !== 'srcSheet' || !wide.matches));
+const openSheet = el => { el.classList.add('open'); lockSync(); };
+const closeSheet = el => { el.classList.remove('open'); lockSync(); if (el.id === 'modal') $('modalBody').innerHTML = ''; };
+const closeTop = () => { for (const id of ['modal', 'prefs', 'srcSheet']) if ($(id).classList.contains('open')) return closeSheet($(id)), true; };
+wide.addEventListener('change', lockSync);
+
+// ---------- 狀態與列表 ----------
+const S = { site: '', t: '', q: null, rr: 0, cursor: '', busy: false, end: false, tok: 0, label: '' };
+const SKEL = '<div class="sk"><i></i><i></i><i></i></div>'.repeat(5);
+
+function row(sd, i) {
+  if (i.raw) return `<div class="item open"><div class="exp"><div class="content prose">${i.raw}</div></div></div>`;
+  const k = rkey(S.site, i.open || i.id), head = i.head ?? `${i.img ? `<img src="${i.img}" loading="lazy" alt="">` : ''}<p class="title${sd.tl ? ' t-tl' : ''}">${i.title}</p>`;
+  const done = i.body ? ' data-done="1"' : '';
+  return `<article class="item${i.show ? ' open' : ''}${read.has(k) ? ' read' : ''}" data-k="${esc(k)}"${i.open ? ` data-open="${esc(i.open)}"` : ` data-id="${esc(i.id)}"`}${i.vid ? ` data-m3u8="${esc(i.vid[0])}" data-url="${esc(i.vid[1])}"` : ''}${done}${i.hs ? ' data-hs="1"' : ''}>`
+    + `<div class="hd" role="button" tabindex="0" aria-expanded="${!!i.show}">${head}${i.sub ? `<p class="time">${i.sub}</p>` : ''}</div>`
+    + `<div class="exp"><div class="content prose ${i.cls || ''}">${i.body || ''}</div></div></article>`;
+}
+const stateHtml = (h, p, btn) => `<div class="state"><h2>${h}</h2><p>${p}</p>${btn || ''}</div>`;
+const clearTail = () => listEl.querySelectorAll('.sk,.spin,.state,.endmark,.err-more').forEach(e => e.remove());
+
+async function load(reset) {
+  if (!S.site) return;
+  if (reset) { S.tok++; Object.assign(S, { rr: 0, cursor: '', end: false, busy: false }); listEl.innerHTML = SKEL; scrollTo(0, 0); }
+  else if (S.busy || S.end) return;
+  const tok = S.tok, sd = SITES[S.site]; S.busy = true; S.rr++;
+  if (S.rr > 1) listEl.insertAdjacentHTML('beforeend', '<div class="spin"></div>');
+  let items = [], err;
+  try { if (sd.cvt) await lib('opencc'); items = await (S.q != null ? sd.search(S.q, S) : sd.list(S.t, S)) || []; } catch (e) { err = e; console.error(e); }
+  if (tok !== S.tok) return;
+  clearTail(); S.busy = false;
+  if (err) {
+    S.rr--;
+    return listEl.insertAdjacentHTML('beforeend', S.rr === 0
+      ? stateHtml('載入失敗', '來源網站或後端暫時沒有回應。後端放在 Render 免費方案，閒置後的第一次請求可能要等約一分鐘，請稍後重試。', '<button class="solid" data-act="retry">重試</button>')
+      : '<div class="err-more state" style="padding:1rem 0"><button class="ghost" data-act="more">載入失敗，點此重試</button></div>');
+  }
+  if (!items.length || sd.noPage) S.end = true;
+  if (!items.length) listEl.insertAdjacentHTML('beforeend', S.rr === 1 ? stateHtml('沒有內容', S.q != null ? '換個關鍵字再試試。' : '這個分類目前沒有文章。') : '<div class="endmark">已經到底了</div>');
+  else { listEl.insertAdjacentHTML('beforeend', items.map(i => row(sd, i)).join('')); if (S.end && S.rr > 1) listEl.insertAdjacentHTML('beforeend', '<div class="endmark">已經到底了</div>'); }
+  if (sd.tl) translateTitles(listEl);
+  io.unobserve(more$); io.observe(more$);
+}
+const more$ = Object.assign(document.createElement('div'), { id: 'more', style: 'height:1px' }); listEl.after(more$);
+const io = new IntersectionObserver(es => es[0].isIntersecting && S.rr > 0 && load(), { rootMargin: '700px' });
+
+// ---------- 導覽 ----------
+const pins = () => store.get('pins', []);
+function setCrumb() { $('crumb').innerHTML = esc(S.label) + (S.tabLabel ? `<small>${esc(S.tabLabel)}</small>` : ''); document.title = (S.label || 'News') + ' · News'; }
+function renderTabs() {
+  const sd = SITES[S.site], nav = $('tabs');
+  if (S.q != null) nav.innerHTML = `<span class="pill">搜尋：${esc(S.q)}<button data-act="exitsearch" aria-label="結束搜尋">${svg('close')}</button></span>`;
+  else nav.innerHTML = sd.tabs.map(([t, l]) => `<button class="tab${t === S.t ? ' on' : ''}" data-tab="${esc(t)}">${esc(l)}</button>`).join('');
+  nav.hidden = S.q == null && sd.tabs.length < 2;
+}
+function enter(site, label) {
+  const r = store.get('recent', []).filter(x => x[0] !== site); r.unshift([site, label]); store.set('recent', r.slice(0, 6));
+  if (!wide.matches) closeSheet($('srcSheet')); renderSources();
+}
+function openSite(site, label) {
+  const sd = SITES[site]; Object.assign(S, { site, label, q: null, t: sd.tabs[0]?.[0] ?? '', tabLabel: sd.tabs[0]?.[1] ?? '' });
+  setCrumb(); renderTabs(); enter(site, label);
+  if (sd.tabs.length) load(true); else { listEl.innerHTML = stateHtml(label, '這個來源只能搜尋。點右上角的放大鏡輸入關鍵字。'); S.rr = 0; }
+}
+function openTab(t) { S.t = t; S.q = null; S.tabLabel = SITES[S.site].tabs.find(x => x[0] === t)?.[1] || ''; setCrumb(); renderTabs(); load(true); }
+function openSearch(site, kw) {
+  const label = NAME[site] || site; Object.assign(S, { site, label, q: kw, t: '', tabLabel: '' }); store.set('lastq', site);
+  setCrumb(); renderTabs(); enter(site, label); load(true);
+}
+function home() {
+  const p = pins(), rc = store.get('recent', []), all = [...new Map([...p.map(s => [s, NAME[s]]), ...rc]).entries()].filter(([s]) => SITES[s] && NAME[s]);
+  listEl.innerHTML = `<div class="state home"><h2>想看哪一個來源？</h2><p>${all.length ? '從你常用的來源開始，或' : ''}從左側清單選一個。點星號可以釘選常用來源。</p>`
+    + (all.length ? `<div class="chips" style="margin-bottom:1rem">${all.map(([s, l]) => `<button class="chip solo" data-site="${s}" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</div>` : '')
+    + '<button class="solid only-small" data-act="srcs">選擇來源</button></div>';
+  $('tabs').hidden = true; $('crumb').textContent = 'News'; document.title = 'News';
+}
+
+// ---------- 來源清單 ----------
+function renderSources() {
+  const f = $('filter').value.trim().toLowerCase(), p = pins(), rc = store.get('recent', []).map(x => x[0]).filter(s => !p.includes(s) && NAME[s]);
+  const chip = ([s, l]) => `<span class="cw${s === S.site ? ' on' : ''}"><button class="chip" data-site="${s}" data-l="${esc(l)}">${esc(l)}</button><button class="pin${p.includes(s) ? ' on' : ''}" data-pin="${s}" aria-label="釘選 ${esc(l)}" aria-pressed="${p.includes(s)}">${svg('star')}</button></span>`;
+  const sec = (name, arr) => { arr = arr.filter(([s, l]) => !f || (l + s).toLowerCase().includes(f)); return arr.length ? `<div class="grp">${name}</div><div class="chips">${arr.map(chip).join('')}</div>` : ''; };
+  const pair = s => [s, NAME[s]];
+  $('srcList').innerHTML = (f ? '' : sec('釘選', p.filter(s => NAME[s]).map(pair)) + sec('最近', rc.map(pair))) + sec('新聞與財經', GROUPS[0]) + sec('影音', GROUPS[1]) || stateHtml('找不到', '換個名稱再試試。');
+}
+$('srcList').addEventListener('click', e => {
+  const pb = e.target.closest('[data-pin]'), sb = e.target.closest('[data-site]');
+  if (pb) { const s = pb.dataset.pin, p = pins(), i = p.indexOf(s); i < 0 ? p.push(s) : p.splice(i, 1); store.set('pins', p); renderSources(); }
+  else if (sb) openSite(sb.dataset.site, sb.dataset.l);
+});
+$('filter').addEventListener('input', renderSources);
+$('srcSeg').addEventListener('click', e => { const b = e.target.closest('[data-seg]'); if (!b) return; showSeg(b.dataset.seg); });
+function showSeg(v) {
+  document.querySelectorAll('#srcSeg button').forEach(x => x.classList.toggle('on', x.dataset.seg === v));
+  $('paneSites').hidden = v !== 'sites'; $('paneSearch').hidden = v !== 'search'; if (v === 'search') $('q').focus();
+}
+function renderSearchPane() {
+  $('faqChips').innerHTML = FAQ.map(([s, l, k]) => `<button class="chip solo" data-faq="${s}" data-k="${esc(k)}">${esc(k)}　${esc(l)}</button>`).join('');
+  $('siteChips').innerHTML = SEARCH.map(([s, l]) => `<button class="chip solo${s === store.get('lastq') ? ' on' : ''}" data-srch="${s}">${esc(l)}</button>`).join('');
+}
+$('paneSearch').addEventListener('click', e => {
+  const a = e.target.closest('[data-faq]'), b = e.target.closest('[data-srch]');
+  if (a) { $('q').value = a.dataset.k; openSearch(a.dataset.faq, a.dataset.k); }
+  else if (b) { const kw = $('q').value.trim(); if (!kw) { toast('請先輸入關鍵字'); return $('q').focus(); } openSearch(b.dataset.srch, kw); }
+  renderSearchPane();
+});
+$('q').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const kw = e.target.value.trim(), s = store.get('lastq', 'cnyes'); if (kw) { openSearch(s, kw); renderSearchPane(); } });
+
+// ---------- 內文展開 ----------
+const FOOT = '<div class="foot"><button class="ghost" data-act="collapse">收合</button></div>';
+async function fillContent(site, id, target, foot = true) {
+  const sd = SITES[site]; target.innerHTML = '<div class="spin"></div>'; let h;
+  try { if (sd.cvt) await lib('opencc'); h = await sd.content(id, S); } catch (e) { console.warn(e); h = more(sd.url?.(id, S) ?? id); }
+  target.innerHTML = h; sd.post?.(target, id);
+  target.querySelectorAll(RM_IMG_STYLE).forEach(i => i.removeAttribute('style'));
+  if (sd.cvt) convertTextInsideTags(target);
+  if (foot) target.insertAdjacentHTML('beforeend', FOOT);
+  if (pref.autoTr) { if (sd.tr) lazyTranslate(target); else if (sd.ko) koTranslate(target); }
+}
+async function toggle(it) {
+  if (it.dataset.open) { markRead(it.dataset.k); it.classList.add('read'); return window.open(it.dataset.open, '_blank'); }
+  const c = it.querySelector('.content'), hd = it.querySelector('.hd');
+  if (it.classList.contains('open')) {
+    it.classList.remove('open'); hd.setAttribute('aria-expanded', 'false'); c.querySelectorAll('video').forEach(v => v.pause());
+    if (it.getBoundingClientRect().top < 60) it.scrollIntoView({ block: 'start' }); return;
+  }
+  it.classList.add('open', 'read'); hd.setAttribute('aria-expanded', 'true'); markRead(it.dataset.k);
+  if (it.dataset.m3u8) {
+    if (!c.dataset.done) { c.dataset.done = 1; c.innerHTML = `<video style="width:100%;height:auto" playsinline controls></video>${share(it.dataset.url)}${FOOT}`; attachHls(c.firstChild, it.dataset.m3u8, true); }
+    else c.querySelector('video')?.play().catch(() => { });
+    return;
+  }
+  if (!it.dataset.done) { it.dataset.done = 1; await fillContent(S.site, it.dataset.id, c); }
+  else if (pref.autoTr && SITES[S.site].tr) lazyTranslate(c);
+}
+
+// ---------- 彈出視窗（原文彈出 / 下載筆記原文 / 看圖）----------
+async function openOverlay(site, id) { const b = $('modalBody'); b.innerHTML = ''; openSheet($('modal')); await fillContent(site, id, b, false); }
+const showImg = src => { $('modalBody').innerHTML = `<img class="big" src="${esc(src)}" alt="">`; openSheet($('modal')); };
+function copyNote(btn) {
+  const box = btn.classList.contains('copy-all') ? (btn.closest('.content') || listEl) : btn.closest('.note-block'), old = btn.innerHTML, c = box.cloneNode(true);
+  c.querySelectorAll('.foot,.copy-note-btn,.tr').forEach(x => x.remove());
+  navigator.clipboard.write([new ClipboardItem({ 'text/html': new Blob([c.innerHTML], { type: 'text/html' }), 'text/plain': new Blob([box.innerText], { type: 'text/plain' }) })])
+    .then(() => { btn.innerHTML = svg('check'); setTimeout(() => btn.innerHTML = old, 1000); }, () => toast('無法複製'));
+}
+
+// ---------- 翻譯（英 → 繁中）----------
+const translate = (() => {                       // 最多 10 個並行，每次完成後間隔 105ms
+  const queue = []; let active = 0;
+  const pump = () => { if (!queue.length || active >= 10) return; const { text, ok, no } = queue.shift(); active++;
+    fetch('https://translate-pa.googleapis.com/v1/translateHtml', { method: 'POST', headers: { 'content-type': 'application/json+protobuf', 'x-goog-api-key': TR_KEY }, body: JSON.stringify([[[text], 'en', 'zh-TW'], 'te_lib']) })
+      .then(r => r.json()).then(s => ok(Array.isArray(s) && Array.isArray(s[0]) ? s[0][0] : s[0]), no).finally(() => setTimeout(() => { active--; pump(); }, 105)); };
+  return text => new Promise((ok, no) => { queue.push({ text, ok, no }); pump(); });
+})();
+async function translateMSFT(text) {             // 自動偵測 → 繁中（韓文用）
+  const at = await (await fetch('https://edge.microsoft.com/translate/auth')).text();
+  const r = await fetch('https://api-edge.cognitive.microsofttranslator.com/translate?from=&to=zh-Hant&api-version=3.0&includeSentenceLength=true', { method: 'POST', headers: { 'content-type': 'application/json', authorization: 'Bearer ' + at }, body: JSON.stringify([{ text }]) });
+  return (await r.json())[0].translations[0]?.text || '';
+}
+async function translateTitles(root) {
+  if (!pref.autoTr) return;
+  for (const el of root.querySelectorAll('.t-tl:not([data-translated])')) {
+    el.dataset.translated = 1; if (!el.textContent.trim() || cnTest(el.textContent)) continue;
+    try { const t = await translate(el.innerHTML.trim()); if (t) { const d = Object.assign(document.createElement('p'), { className: 'tr-t' }); d.innerHTML = t.replace(/^<p[^>]*>|<\/p>\s*$/g, ''); el.after(d); } } catch (e) { console.warn(e); }
+  }
+}
+function lazyTranslate(root) {                   // 捲到才翻譯
+  const sel = 'p:not(.time):not(.xtl), h2, h3, li, div.description';
+  const skip = el => el.dataset.translated || el.closest('.tr') || !el.textContent.trim() || cnTest(el.textContent) || el.parentElement?.closest(sel);
+  const ob = new IntersectionObserver(async es => { for (const { isIntersecting, target: el } of es) {
+    if (!isIntersecting) continue; ob.unobserve(el); if (skip(el)) continue; el.dataset.translated = 1;
+    try { const t = await translate(el.outerHTML.trim()); const d = Object.assign(document.createElement('div'), { className: 'tr' }); d.innerHTML = t;
+      if (d.children.length === 1 && d.firstElementChild.tagName === el.tagName) d.innerHTML = d.firstElementChild.innerHTML; el.after(d); } catch (e) { console.warn(e); } } }, { threshold: .4 });
+  root.querySelectorAll(sel).forEach(el => skip(el) || ob.observe(el));
+}
+async function koTranslate(root) {
+  for (const el of root.querySelectorAll('p:not(.time), h2, h3, li')) {
+    if (el.dataset.translated || el.closest('.tr')) continue; el.dataset.translated = 1;
+    try { const t = await translateMSFT(el.textContent); if (t) el.insertAdjacentHTML('afterend', `<div class="tr">${esc(t)}</div>`); } catch (e) { console.warn(e); }
+  }
+}
+
+// ---------- 筆記（選取文字或點圖片 → 浮動按鈕）----------
+let picked = '', pickedUrl = '', pickedId = '', pickedKind = '';
+const itemOf = n => (n?.nodeType === 3 ? n.parentElement : n)?.closest?.('.item');
+function nextShareLink(start) {
+  const w = document.createTreeWalker(document.body, NodeFilter.SHOW_ELEMENT, { acceptNode: n => n.tagName === 'A' && n.textContent.trim() === '分享' && n.href ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP });
+  w.currentNode = start; return w.nextNode() ? w.currentNode.href : null;
+}
+const imgSrc = el => el.tagName === 'IMG' ? `<img src="${el.src}">` : el.querySelector?.('img') ? `<img src="${el.querySelector('img').src}">` : el.tagName.toUpperCase() === 'SVG' ? el.outerHTML : `<a href="${nextShareLink(el)}">原文連結</a>`;
+const fab = on => { $('fab').hidden = !on; };
+document.addEventListener('selectionchange', () => {
+  const s = getSelection(); if (!s.rangeCount) return; const t = s.toString().trim(), node = s.getRangeAt(0).startContainer, host = (node.nodeType === 3 ? node.parentElement : node);
+  if (!t) { if (pickedKind === 'text') fab(false); return; }
+  if (!host?.closest('#list,#modalBody') ) return;
+  picked = t; pickedKind = 'text'; pickedUrl = nextShareLink(host) || ''; pickedId = itemOf(node)?.dataset.id || ''; fab(true);
+});
+$('fab').addEventListener('pointerdown', e => e.preventDefault());
+$('fab').addEventListener('click', async e => {
+  const b = e.target.closest('[data-note]'); if (!b || !picked) return;
+  try { const r = await post('/note/add', { category: b.dataset.note, content: picked, siteName: S.site, id: pickedId, src: pickedUrl }); toast(r.ok ? (b.dataset.note === 'idea' ? '已存為點子' : '已存為筆記') : '上傳失敗'); }
+  catch { toast('上傳失敗，無法連線'); }
+  fab(false); picked = ''; getSelection().removeAllRanges();
+});
+
+// ---------- 全域事件 ----------
+document.addEventListener('click', e => {
+  const t = e.target, act = t.closest('[data-act]'), cl = t.closest('[data-close]');
+  if (cl) return closeSheet(cl.closest('.sheet'));
+  if (act) {
+    const { act: a, id, s, src } = act.dataset;
+    if (a === 'copy') copyNote(act); else if (a === 'popup') openOverlay(S.site, id); else if (a === 'dl') openOverlay(s, id); else if (a === 'img') showImg(src);
+    else if (a === 'retry') load(true); else if (a === 'more') { listEl.querySelectorAll('.err-more').forEach(x => x.remove()); load(); }
+    else if (a === 'srcs') openSheet($('srcSheet'));
+    else if (a === 'exitsearch') { const sd = SITES[S.site]; sd.tabs.length ? openSite(S.site, S.label) : (S.q = null, S.site = '', home()); }
+    else if (a === 'collapse') { const it = act.closest('.item'); if (it) toggle(it); }
+    return;
+  }
+  const tab = t.closest('.tab'); if (tab) return openTab(tab.dataset.tab);
+  const sb = t.closest('.home [data-site]'); if (sb) return openSite(sb.dataset.site, sb.dataset.l);
+  const im = isImg(t) && t.closest('.content,#modalBody');
+  if (im && !t.closest('#modal .big')) { pickedKind = 'img'; picked = imgSrc(t); pickedUrl = nextShareLink(t) || ''; pickedId = itemOf(t)?.dataset.id || ''; fab(true); }
+  else if (!getSelection().toString().trim() && !t.closest('#fab')) fab(false);
+  const hd = t.closest('#list .hd'); if (hd) toggle(hd.parentElement);
+});
+listEl.addEventListener('keydown', e => { const hd = e.target.closest?.('.hd'); if (hd && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); toggle(hd.parentElement); } });
+
+$('menuBtn').onclick = () => openSheet($('srcSheet'));
+$('searchBtn').onclick = () => { openSheet($('srcSheet')); showSeg('search'); };
+$('prefBtn').onclick = () => openSheet($('prefs'));
+$('themeBtn').onclick = () => { pref.theme = isDark() ? 'light' : 'dark'; store.set('theme', pref.theme); applyTheme(); };
+$('themeSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; pref.theme = b.dataset.v; store.set('theme', pref.theme); applyTheme(); };
+$('fontSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; pref.font = b.dataset.v; store.set('font', pref.font); applyPrefs(); };
+$('szRange').oninput = e => setScale(+e.target.value);
+$('szDown').onclick = () => setScale(pref.scale - 10); $('szUp').onclick = () => setScale(pref.scale + 10); $('szReset').onclick = () => setScale(100);
+$('swDim').onclick = () => { pref.dim = !pref.dim; store.set('dim', pref.dim); applyPrefs(); };
+$('swTr').onclick = () => { pref.autoTr = !pref.autoTr; store.set('autoTr', pref.autoTr); applyPrefs(); };
+$('clearRead').onclick = () => { read.clear(); readArr = []; store.set('read', []); listEl.querySelectorAll('.item.read').forEach(i => i.classList.remove('read')); applyPrefs(); toast('已清除已讀紀錄'); };
+dark$.addEventListener('change', () => pref.theme === 'auto' && applyTheme());
+
+let up = 0; addEventListener('scroll', () => { if (up) return; up = requestAnimationFrame(() => { up = 0; $('up').hidden = scrollY < 800; }); }, { passive: true });
+$('up').onclick = () => scrollTo({ top: 0, behavior: 'smooth' });
+
+addEventListener('keydown', e => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  if (e.key === 'Escape') { if (closeTop()) e.preventDefault(); return; }
+  if (/INPUT|TEXTAREA/.test(e.target.tagName)) return;
+  const k = e.key;
+  if (k === '/') { e.preventDefault(); openSheet($('srcSheet')); showSeg('search'); }
+  else if (k === '+' || k === '=') setScale(pref.scale + 10); else if (k === '-') setScale(pref.scale - 10);
+  else if (k === 'r') load(true);
+  else if (k === 'j' || k === 'k') {
+    const hs = [...listEl.querySelectorAll('.item > .hd')]; if (!hs.length) return;
+    const cur = hs.indexOf(document.activeElement), n = cur < 0 ? hs.findIndex(h => h.getBoundingClientRect().top > 100) : cur + (k === 'j' ? 1 : -1);
+    const h = hs[Math.max(0, Math.min(hs.length - 1, n))]; h.focus(); h.scrollIntoView({ block: 'center' });
+  }
+});
+
+// ---------- 登入 ----------
+const post = (path, body, ms = 0) => { const c = new AbortController(); if (ms) setTimeout(() => c.abort(), ms); return fetch(backendUrl + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: c.signal }); };
+const enterApp = () => { $('boot').hidden = true; $('gate').hidden = true; $('app').hidden = false; };
+async function submitCode() {
+  const err = $('codeErr'); err.hidden = true;
+  try {
+    const r = await post('/verify', { code: $('code').value });
+    if (r.ok) { localStorage.setItem('authToken', (await r.json()).token); enterApp(); toast('歡迎回來'); }
+    else { err.textContent = '密語不正確，請再試一次。'; err.hidden = false; }
+  } catch { err.textContent = '無法連線到伺服器。Render 可能正在喚醒，請等一分鐘再試。'; err.hidden = false; }
+}
+$('codeBtn').onclick = submitCode; $('code').addEventListener('keydown', e => e.key === 'Enter' && submitCode());
+
+// ---------- 啟動 ----------
+document.querySelectorAll('i[data-i]').forEach(i => i.outerHTML = svg(i.dataset.i));
+applyPrefs(); renderSources(); renderSearchPane(); home();
+fetch(backendUrl + '/healthcheck').catch(() => { });      // 先喚醒 Render
+(async () => {
+  const tk = localStorage.getItem('authToken'); let ok = false;
+  if (tk) try { ok = (await (await post('/validate', { token: tk }, 8000)).json()).valid; } catch { ok = true; }   // 逾時/離線時先放行，後端仍會自行驗證
+  if (ok) enterApp(); else { $('boot').hidden = true; $('gate').hidden = false; $('code').focus(); }
+})();
+
+</script>
+</body>
+</html>
