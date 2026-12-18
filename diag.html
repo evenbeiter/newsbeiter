@@ -347,8 +347,8 @@ async function attachHls(v, url, play) {
 // ===================== 來源引擎 =====================
 const SITES = {};
 const P = u => preStr + encodeURIComponent(u);                       // 經後端代理
-const T = (u, o) => fetch(u, o).then(r => r.text());
-const J = (u, o) => fetch(u, o).then(r => r.json());
+const T = (u, o) => fetch(u, o).then(async r => { if ([401, 403, 429, 503].includes(r.status)) throw new Error(`HTTP ${r.status}：來源網站擋下了後端請求`); return r.text(); });
+const J = (u, o) => fetch(u, o).then(async r => { const t = await r.text(); try { return JSON.parse(t); } catch { throw new Error(`HTTP ${r.status}，回應不是 JSON：${t.slice(0, 50).replace(/\s+/g, ' ')}`); } });
 const D = s => new DOMParser().parseFromString(s, 'text/html');
 const Dp = async (u, o) => D(await T(P(u), o));                      // 代理後的 DOM
 const Jp = (u, o) => J(P(u), o);
@@ -371,7 +371,7 @@ SITES.apollo = { tabs: [['', 'Latest']], tl: 1, tr: 1,
       return { id: l, title: q(a, 'h2').textContent, body: tm(q(a, 'time').textContent) + h.outerHTML + share(l) }; }); } };
 
 SITES.bbc = { tabs: [['', '首頁'], ['topics/c83plve5vmjt', '國際'], ['topics/cd6qem06z92t', '台灣'], ['topics/cpydz21p2zmt', '經濟'], ['topics/cq8nqywy37yt', '財經'], ['topics/cgqny5mmrezt', '股市'], ['topics/cn05jy5nv81t', '川普關稅'], ['topics/cgvl47l38e1t', '影片']],
-  async list(t, c) { const d = await Dp(`https://www.bbc.com/zhongwen/${t}/trad?page=${c.rr}`);
+  async list(t, c) { const d = await Dp(`https://www.bbc.com/zhongwen/${t ? t + '/' : ''}trad?page=${c.rr}`);
     return qa(d, 'a.bbc-1i4ie53.e1d658bg0').map(h => ({ id: L(h, 'https://www.bbc.com'), title: h.textContent })); },
   async content(id) { const s = await T(P(id)), emb = s.match(/https:\/\/www.bbc.com\/ws\/av-embeds[\s\S]*?zh-hant/g) || [], a = q(D(s), 'main');
     qa(a, '[data-e2e^="media-loader"]').forEach((v, i) => v.outerHTML = `<iframe src="${emb[i]}" scrolling=no allow="fullscreen" style="border:none;border-radius:.375rem;aspect-ratio:16/9"></iframe>`);
@@ -403,7 +403,7 @@ SITES.bnext = { tabs: [['articles', '新聞'], ['ranking', '熱門'], ['topics',
 
 SITES.boa = { tabs: [['', 'Latest']],
   async list() { const d = await Dp('https://institute.bankofamerica.com/economic-insights.html');
-    return qa(d, '.aem-wrap--tile').map(h => ({ id: L(q(h, 'a'), 'https://institute.bankofamerica.com'), title: q(h, 'h4').textContent.trim(), cls: 'fs12' })); },
+    return qa(d, '.aem-wrap--tile').map(h => ({ id: L(q(h, 'a'), 'https://institute.bankofamerica.com'), title: (q(h, '.tile__headline') ?? q(h, 'h3, h4'))?.textContent.trim() ?? '', sub: q(h, '.tile__lead-in')?.textContent.trim() ?? '', cls: 'fs12' })).filter(i => i.title); },
   async content(id) { const d = await Dp(id); return tm([...d.querySelectorAll('div.positioning-container__wrapper div.aem-wrap--text')].map(e => e.textContent.trim()).join(' ')) + q(d, '.key-takeaways').outerHTML + share(id); } };
 
 const bt = 'https://www.businesstoday.com.tw/';
@@ -428,10 +428,10 @@ SITES.businessWeekly = { tabs: [['0000000000', '最新'], ['0000000316', '國際
     return id.includes('StrId=') ? tm(q(d, '.articleinfo')?.textContent ?? '') + x('.postbody') + share(id) : tm(q(d, '.Padding-left.Margin-top')?.textContent ?? '') + x('.Single-summary') + x('.Single-article') + share(id); } };
 
 SITES.cna = { tabs: [['aall', '即時'], ['aopl', '國際'], ['aie', '產經'], ['asc', '證券'], ['ait', '科技'], ['ahel', '生活'], ['amov', '娛樂']],
-  async list(t) { const r = await Jp('https://www.cna.com.tw/cna2018api/api/WNewsList', POST({ action: '0', category: t, pagesize: '100', pageidx: 1 }, 1)); return r.ResultData.Items.map(i => ({ id: i.PageUrl, title: i.HeadLine })); },
+  async list(t) { const r = await Jp('https://www.cna.com.tw/cna2018api/api/WNewsList', POST({ action: '0', category: t, pagesize: '100', pageidx: 1 }, 1)); return r.ResultData.Items.map(i => i.PageUrl.includes('cna.com.tw') ? { id: i.PageUrl, title: i.HeadLine } : { open: i.PageUrl, title: i.HeadLine }); },
   async search(k) { const d = await Dp('https://www.cna.com.tw/search/hysearchws.aspx?q=' + k);
     return qa(d, 'ul#jsMainList li').map(h => ({ id: L(q(h, 'a'), 'https://www.cna.com.tw'), title: q(h, 'h2').textContent, sub: q(h, '.date').textContent })); },
-  async content(id) { const d = await Dp(id); return tm(q(d, '.updatetime').textContent) + q(d, '.paragraph').outerHTML.replaceAll('</span></a><a', '</span></a><br><a') + share(id); } };
+  async content(id) { const d = await Dp(id); return tm(q(d, '.updatetime')?.textContent ?? '') + (q(d, '.paragraph') ?? q(d, 'article')).outerHTML.replaceAll('</span></a><a', '</span></a><br><a') + share(id); } };
 
 const cnyesBtn = h => h.replace(/<a\s+href="https:\/\/news\.cnyes\.com\/news\/id\/(\d+)"[\s\S]*?]>\[(\d+)\]<\/a>/g, (m, id, n) => `<button data-act="popup" data-id="${id}">[${n}]</button>`);
 const cy = 'https://api.cnyes.com/media/api/v1/';
@@ -541,11 +541,13 @@ SITES.jpmpb = { tabs: [['', 'Latest']],
 const lt = 'https://today.line.me/';
 const lineItems = (arr, m) => arr.forEach(a => a.url?.hash && m.set(a.url.hash, { id: a.url.hash, t: a.publishTimeUnix, title: a.title, pub: a.publisher }));
 const lineOut = (m, sub) => [...m.values()].sort((a, b) => b.t - a.t).map(i => ({ id: i.id, title: i.title, ...(sub ? { sub: `${tz(i.t)} | ${i.pub}`, hs: 1 } : {}) }));
+let lineBuild;
+const lineBid = async () => lineBuild ??= ((await T(P(lt + 'tw'))).match(/"buildId":"([^"]+)"/) || [])[1] || 'v1';
 SITES.lineToday = { tabs: [['top', '焦點'], ['finance', '理財'], ['100140', '鉅亨'], ['102394|103101', '經濟工商'], ['103214|100267', 'M平方'], ['100295', '今周刊'], ['101131', 'CMoney'], ['100422|100421|100423', '商周'], ['101170', '路透社'], ['100294', 'MoneyDJ'], ['104453|101006', '財訊'], ['100150|103088', '鏡週刊'], ['101427', 'CTWANT'], ['100237', '東森'], ['100167', 'TVBS'], ['100004|101886', '風傳媒'], ['100275|101201', '關鍵評論網'], ['global', '國際'], ['100003', '中央社'], ['TOPIC-USelection|2024election', '川普2.0'], ['worldtrend', '世界趨勢'], ['101074', 'CNN'], ['tech', '科技'], ['AI', 'AI'], ['100317', '數位時代'], ['100341', '科技新報'], ['101196', '科技報橘'], ['104322', '優分析'], ['104264', '產業定錨筆記'], ['100198', '經理人月刊'], ['101499', '德國之聲'], ['100462', '換日線'], ['100568|100158', '天下雜誌'], ['107474', '敏迪'], ['101031', '地球圖輯隊'], ['101934|100394|103227', '閱讀'], ['domestic', '國內'], ['TOPIC-BingeWatching', '追劇'], ['TOPIC-KoreaStar', '韓星最前線'], ['100008', '韓星網'], ['105376', '韓娛最前線'], ['health', '健康'], ['life', '生活'], ['cleanandstorage', '生活智慧王'], ['100746|TOPIC-DIY', '裝潢'], ['fun', '鄉民'], ['entertainment', '娛樂'], ['travel', '旅遊'], ['TOPIC-TravelJapan', '日本旅遊情報']],
   async list(tt, c) { const m = new Map();
     for (const t of tt.split('|')) {
       if (/[0-9]/.test(t)) lineItems((await Jp(`${lt}webapi/trending/cp/latest/listings/module:cp:${t}:5f4dd7e908b2af5b0e13bba1:0?offset=${(c.rr - 1) * 50}&length=50&country=tw&targetContent=ALL&cps=${t}:200`)).items, m);
-      else { const ids = (await Jp(`${lt}_next/data/v1/tw/v3/page/${t}.json`)).pageProps.fallback['getPageData,' + t].modules.filter(d => d.source == 'LISTING').map(d => d.listings[0].id);
+      else { const ids = (await Jp(`${lt}_next/data/${await lineBid()}/tw/v3/page/${t}.json`)).pageProps.fallback['getPageData,' + t].modules.filter(d => d.source == 'LISTING').map(d => d.listings[0].id);
         (await Promise.all(ids.map(d => Jp(`${lt}api/v6/listings/${d}?country=tw&offset=${(c.rr - 1) * 20}&length=20`)))).forEach(r => lineItems(r.items, m)); } }
     return lineOut(m); },
   async search(k) { const m = new Map(); lineItems((await Jp(`${lt}webapi/listing/search?country=tw&query=${k}`)).items, m); return lineOut(m, 1); },
@@ -609,7 +611,11 @@ const tv = 'https://tw.tradingview.com';
 SITES.reuters = { tabs: [['market:bond,crypto,economic,etf,forex,futures,index,stock', '最新'], ['market:forex', '外匯'], ['market:bond', '債市'], ['market:stock', '股市'], ['market:index', '指數'], ['market:futures', '期貨'], ['market:economic', '經濟'], ['market:crypto', '加密貨幣'], ['market:etf', 'ETF'], ['area:WLD', '全球'], ['area:AME', '美國'], ['area:EUR', '歐洲'], ['area:ASI', '亞洲'], ['area:OCN', '大洋洲'], ['area:AFR', '非洲']],
   url: id => tv + id,
   async list(t) { return (await Jp(`https://news-mediator.tradingview.com/news-flow/v2/news?filter=lang:zh-Hant&filter=${t}&filter=provider:reuters&client=screener`)).items.map(h => ({ id: h.storyPath, title: h.title })); },
-  async content(id) { const d = await Dp(tv + id); return tm(`${tz(q(d, 'time').dateTime)} | ${q(d, '.container-S9SJ08EW span').textContent}`) + q(d, '.body-KX2tCBZq.body-pIO_GYwT.content-pIO_GYwT').outerHTML + share(tv + id); } };
+  async content(id) { const s = await T(P(tv + id)), d = D(s), t = q(d, 'time')?.dateTime, i = s.indexOf('"ast_description":');
+    if (i < 0) throw new Error('找不到內文');
+    let k = s.indexOf('{', i), depth = 0, e = k; for (; e < s.length; e++) { const ch = s[e]; if (ch === '"') { for (e++; s[e] !== '"'; e += s[e] === '\\' ? 2 : 1); } else if (ch === '{') depth++; else if (ch === '}' && !--depth) break; }
+    const node = n => typeof n === 'string' ? esc(n) : n.type === 'symbol' ? esc(n.params?.text ?? '') : n.type === 'p' ? `<p>${(n.children || []).map(node).join('')}</p>` : (n.children || []).map(node).join('');
+    return tm(t ? tz(t) : '') + node(JSON.parse(s.slice(k, e + 1))) + '<p class="fs10">路透內文在 TradingView 可能只開放摘要</p>' + share(tv + id); } };
 
 const nl = 'https://www.thenewslens.com/';
 SITES.newslens = { tabs: [['latest-article/', '最新'], ['event-tag/380574-2025川普對等關稅/', '對等關稅'], ['tag/22338/', '川普'], ['category/economy/', '經濟'], ['category/business/', '商業'], ['category/personal-finance/', '理財'], ['tag/5260/', '美債'], ['category/tech/', '科技'], ['tag/3503/', '供應鏈'], ['tag/30/', '台灣'], ['category/world/', '國際'], ['category/us-canada/', '美加'], ['tag/83/', '美國'], ['category/europe/', '歐洲'], ['category/china/', '中國'], ['category/indo-pacific/', '印太'], ['tag/64/', '日本'], ['category/latin-america/', '拉美'], ['category/middle-east/', '中東'], ['category/africa/', '非洲'], ['author/BBC/', 'BBC中文'], ['author/cnataiwan/', '中央社'], ['category/arts-culture/', '藝文'], ['category/literature/', '文學'], ['category/movie-tv/', '影劇'], ['category/health/', '健康'], ['category/lifestyle/', '生活'], ['category/psychology/', '心理'], ['category/language/', '語文'], ['author/bookdigest/', '書摘'], ['author/editor/', '轉載']],
@@ -626,13 +632,13 @@ SITES.sina = { tabs: [['sinago_finance_usstocks_feed', '美股'], ['2183570524',
     return /[0-9]/.test(c.t) ? tm(q(d, '.date-source').textContent) + fix(q(d, '#artibody').outerHTML) + share(id) : tm(q(d, 'time').textContent.replace(/\s+/g, ' ')) + fix(q(d, 'section.art_pic_card.art_content').outerHTML) + share(id); } };
 
 SITES.ssga = { tabs: [['', 'Latest']],
-  async list(t, c) { return (await J('https://www.ssga.com/public-api/aem/v2/search?geoloc=us:en&roleproduct=institutional&site=ssmp&n=Insights')).results.slice((c.rr - 1) * 25, c.rr * 25).map(h => ({ id: h.l, title: h.k, sub: h.t, cls: 'fs12' })); },
+  async list(t, c) { return (await Jp('https://www.ssga.com/public-api/aem/v2/search?geoloc=us:en&roleproduct=institutional&site=ssmp&n=Insights')).results.slice((c.rr - 1) * 25, c.rr * 25).map(h => ({ id: h.l, title: h.k, sub: h.t, cls: 'fs12' })); },
   async content(id) { const g = qa(await Dp(id), '.aem-GridColumn.aem-GridColumn--default--12.aem-GridColumn--tablet--12.aem-GridColumn--phone--12');
     return (g[0]?.outerHTML ?? '') + (g[1]?.outerHTML ?? '').replaceAll('src="/', 'src="https://www.ssga.com/us/en/') + share(id); } };
 
 SITES.substack = { tabs: [['investmacro', 'COT'], ['altgoesmainstream', 'Alt Goes Mainstream']],
   url: (id, c) => `https://${c.t}.substack.com/p/${id}`,
-  async list(t, c) { return (await Jp(`https://${t}.substack.com/api/v1/archive?sort=new&limit=20&offset=${(c.rr - 1) * 20}`)).map(h => ({ id: h.slug, title: h.title, cls: 'fs12' })); },
+  async list(t, c) { return (await Jp(`https://${t}.substack.com/api/v1/archive?sort=new&limit=20${c.rr > 1 ? '&offset=' + (c.rr - 1) * 20 : ''}`)).map(h => ({ id: h.slug, title: h.title, cls: 'fs12' })); },
   async content(id, c) { const s = await Jp(`https://${c.t}.substack.com/api/v1/posts/${id}`); return tm(tz(s.updated_at)) + `<p>${s.subtitle}</p>` + s.body_html + share(this.url(id, c)); } };
 
 SITES.technews = { tabs: [['technews.tw/', '最新'], ['technews.tw/category/semiconductor/', '半導體'], ['technews.tw/category/component/', '零組件'], ['finance.technews.tw/', '財經'], ['technews.tw/category/internet/', '網路'], ['technews.tw/category/cutting-edge/', '尖端科技'], ['technews.tw/topics/', '系列專題'], ['technews.tw/category/natural-science/環境科學/', '環境科學'], ['technews.tw/category/能源科技/', '能源科技']],
@@ -728,12 +734,12 @@ SITES.bbgVideo = { tabs: [['markets;bbiz;technology;cryptocurrencies;pursuits', 
 const msnKey2 = 'apikey=0QfOX3Vn51YCzitbLaRkTTBadtWpgTN8NZLW0C1SEM';
 SITES.msnVideo = { tabs: [['vid-4k3nj4ageev4xbh5ka3xq2xv0au7qyya0p2bt0w8tvx9u0x895rs', 'CNBC'], ['money video', 'Money'], ['vid-9sg538d8084xdac9cqur3c8fr7gyh8mehuf2f55ssbmcapc6hrha', 'CBS'], ['vid-vvpqk5ypg9f3g4ypq6ahsrf0tu0bu56i7vh63n3tseid8uk4mkvs', 'Washington Post'], ['WATCH', 'MSN'], ['lifestyle video', 'Lifestyle'], ['entertainment video', 'Entertainment']],
   async list(t, c) { const out = [], v = (h, id) => out.push(vidItem(id, h.images[0].url, h.title, h.publishedDateTime, h.videoMetadata.playTime, 1, h.externalVideoFiles[1].url, h.url, h.provider.name));
-    if (t.startsWith('vid')) for (let i = 0; i < 2; i++) { const n = (c.rr - 1) * 2 + i; (await J(`${msnApi}providerfullpage?market=en-us&timeOut=10000&ocid=finance-data-feeds&${msnKey}&CommunityProfileId=${t}&cm=en-us&newsSkip=${12 * n}&query=newest&$skip=${n}`)).sections[0].cards.filter(h => h.type == 'video').forEach(h => v(h, h.id)); }
-    else (await J(`https://assets.msn.com/service/MSN/Feed/me?${msnKey2}&cm=en-us&contentType=video&query=${t}&queryType=myfeed&$top=50&$skip=${(c.rr - 1) * 50}`)).value[0].subCards.forEach(h => v(h, h.sourceId));
+    if (t.startsWith('vid')) for (let i = 0; i < 2; i++) { const n = (c.rr - 1) * 2 + i; (await Jp(`${msnApi}providerfullpage?market=en-us&timeOut=10000&ocid=finance-data-feeds&${msnKey}&CommunityProfileId=${t}&cm=en-us&newsSkip=${12 * n}&query=newest&$skip=${n}`)).sections[0].cards.filter(h => h.type == 'video').forEach(h => v(h, h.id)); }
+    else (await Jp(`https://assets.msn.com/service/MSN/Feed/me?${msnKey2}&cm=en-us&contentType=video&query=${t}&queryType=myfeed&$top=50&$skip=${(c.rr - 1) * 50}`)).value[0].subCards.forEach(h => v(h, h.sourceId));
     return sortV(out); } };
 
 SITES.reutersVideo = { tabs: [['Editors_Picks', 'Editor’s Picks'], ['World_News_US', 'World News'], ['Breakingviews', 'Breakingviews'], ['MarketsNow', 'Markets Now'], ['6ffc0233e09c26943b265ef3abd575b2d872818b', 'Business'], ['Moments_Of_Innovation', 'Innovations'], ['sustainable-business', 'Sustainable Business'], ['5067a8733f8a8fe097f3098427c3b0acc6708a7b', 'Environment'], ['d45538fb92ef02a065c15e16d3dd6a297c2ae7d7', 'Technology'], ['lifestyleus', 'Lifestyle'], ['4ccf1d535d893e464710e92b6722e47e8a3524df', 'Oddly Enough'], ['189f8813eb619acad6694531e1004d4fcae3c097', 'Entertainment']],
-  async list(t, c) { const s = await J(`https://www.reuters.com/pf/api/v3/content/fetch/video-playlist-by-collection-v1?query=${encodeURIComponent(JSON.stringify({ collection_alias: 'featured-video', offset: (c.rr - 1) * 20, size: 20, website: 'reuters' }))}&d=284&mxId=00000000&_website=reuters`);
+  async list(t, c) { const s = await Jp(`https://www.reuters.com/pf/api/v3/content/fetch/video-playlist-by-collection-v1?query=${encodeURIComponent(JSON.stringify({ collection_alias: 'featured-video', offset: (c.rr - 1) * 20, size: 20, website: 'reuters' }))}&d=284&mxId=00000000&_website=reuters`);
     return sortV(s.result.channels.find(x => x.id === t).videos.map(h => vidItem(h.id, h.thumbnail.url, h.title, h.published_time, h.duration, 1, h.source.hls, 'https://www.reuters.com/video/watch/id' + h.id))); } };
 
 SITES.wsjVideo = { tabs: [['', 'Latest'], ['&type=wsj-section&query=News', 'News'], ['&type=wsj-subsection&query=World', 'World News'], ['&type=wsj-section&query=Tech', 'Business'], ['&type=wsj-subsection&query=Markets', 'Markets'], ['&type=wsj-subsection&query=Economy', 'Economy'], ['&type=wsj-subsection&query=Small+Business', 'Entrepreneurship'], ['&type=wsj-section&query=Tech', 'Tech'], ['&type=wsj-subsection&query=Management', 'Management'], ['&type=wsj-section&query=Opinion', 'Opinion'], ['&type=wsj-section&query=Lifestyle', 'Life & Culture'], ['&type=playlist&query=Most+Viewed+WSJ+Videos', 'Most Popular']],
@@ -1093,7 +1099,7 @@ const dl = (name, data) => { const a = Object.assign(document.createElement('a')
 async function diagOne(site) {
   const sd = SITES[site], label = NAME[site] || site, row = { site, label, status: 'ok', n: 0, emptyTitle: 0, contentChars: 0, imgs: 0, ms: 0, note: '', error: '' };
   const cap = diag.samples[site] = [], of = window.fetch, t0 = performance.now();
-  window.fetch = async (...a) => { const r = await of(...a); try { const u = typeof a[0] === 'string' ? a[0] : a[0].url; r.clone().text().then(t => cap.length < 4 && cap.push({ url: u.startsWith(preStr) ? decodeURIComponent(u.slice(preStr.length)) : u, status: r.status, body: t.slice(0, 150000) })); } catch { } return r; };
+  window.fetch = async (...a) => { const r = await of(...a); try { const u = typeof a[0] === 'string' ? a[0] : a[0].url; r.clone().text().then(t => cap.length < 4 && cap.push({ url: u.startsWith(preStr) ? decodeURIComponent(u.slice(preStr.length)) : u, status: r.status, body: t.slice(0, 500000) })); } catch { } return r; };
   const tmo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('逾時 ' + ms / 1000 + ' 秒')), ms))]);
   try {
     const tab = sd.tabs[0]?.[0] ?? '', c = { rr: 1, cursor: '', t: tab };
