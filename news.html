@@ -399,9 +399,13 @@ async function attachHls(v, url, play) {
 const SITES = {};
 const P = u => preStr + encodeURIComponent(u);                       // 經後端代理
 const nc = (u, o) => String(u).startsWith(preStr) ? { cache: 'no-cache', ...o } : o;   // 代理請求不吃瀏覽器快取（避免舊的 301 被永久快取）
-const T = (u, o) => fetch(u, nc(u, o)).then(async r => { if ([401, 403, 429, 503].includes(r.status)) throw new Error(`HTTP ${r.status}：來源網站擋下了後端請求`); return r.text(); });
-const J = (u, o) => fetch(u, nc(u, o)).then(async r => { const t = await r.text(); try { return JSON.parse(t); } catch { throw new Error(`HTTP ${r.status}，回應不是 JSON：${t.slice(0, 50).replace(/\s+/g, ' ')}`); } });
+const rf = async (u, o) => { try { return await fetch(u, nc(u, o)); } catch (e) { if (!String(u).startsWith(preStr)) throw e; await new Promise(r => setTimeout(r, 1500)); return fetch(u, nc(u, o)); } };   // 代理請求網路層失敗（Load failed）自動重試一次
+const sig = ms => ({ signal: AbortSignal.timeout(ms) });
+const T = (u, o) => rf(u, o).then(async r => { if ([401, 403, 429, 503].includes(r.status)) throw new Error(`HTTP ${r.status}：來源網站擋下了後端請求`); return r.text(); });
+const J = (u, o) => rf(u, o).then(async r => { const t = await r.text(); try { return JSON.parse(t); } catch { throw new Error(`HTTP ${r.status}，回應不是 JSON：${t.slice(0, 50).replace(/\s+/g, ' ')}`); } });
 const D = s => new DOMParser().parseFromString(s, 'text/html');
+const Tf = (u, o) => T(u, { ...sig(12000), ...o }).catch(() => T(P(u), o));   // 先直連，12 秒內失敗改走後端代理
+const Jf = (u, o) => J(u, { ...sig(12000), ...o }).catch(() => J(P(u), o));
 const Dp = async (u, o) => D(await T(P(u), o));                      // 代理後的 DOM
 const Jp = (u, o) => J(P(u), o);
 const POST = (b, json) => ({ method: 'POST', headers: { 'Content-Type': json ? 'application/json' : 'application/x-www-form-urlencoded' }, body: json ? JSON.stringify(b) : new URLSearchParams(b) });
@@ -520,16 +524,16 @@ SITES.cnyeshao = { tabs: [['W_1', '最新'], ['W_2', '推薦'], ['W_8', '美股'
 const ct = 'https://www.ctee.com.tw';
 SITES.ctee = { tabs: [['livenews/ctee/', '即時'], ['category/finance/', '要聞'], ['category/stock/', '證券'], ['category/finance/', '金融'], ['category/wealth/', '理財'], ['category/industry/', '產業'], ['category/house/', '房市'], ['category/world/', '國際'], ['category/view/', '觀點'], ['category/bookstore/', '書房'], ['category/lohas/', '樂活']],
   url: id => ct + id,
-  async list(t, c) { return (await J(`${ct}/api/${t}${c.rr}`)).map(h => ({ id: h.hyperLink, title: h.title, sub: tz(h.publishDatetime) })); },
-  async search(k, c) { return (await J(`${ct}/api/search/${encodeURIComponent(k)}?p=${c.rr}`)).map(h => ({ id: h.articleUrl, title: h.title, sub: h.publishDate })); },
-  async content(id) { return (await J(ct + '/api' + id)).contents + share(ct + id); } };
+  async list(t, c) { return (await Jf(`${ct}/api/${t}${c.rr}`)).map(h => ({ id: h.hyperLink, title: h.title, sub: tz(h.publishDatetime) })); },
+  async search(k, c) { return (await Jf(`${ct}/api/search/${encodeURIComponent(k)}?p=${c.rr}`)).map(h => ({ id: h.articleUrl, title: h.title, sub: h.publishDate })); },
+  async content(id) { return (await Jf(ct + '/api' + id)).contents + share(ct + id); } };
 
 const dwj = s => { const x = [...D(s).querySelectorAll('script')].pop().textContent; return JSON.parse(x.slice(22, -2)); };
 SITES.dw = { tabs: [['經濟/s-1682', '經濟'], ['政治/s-1681', '政治'], ['科技創新/s-1686', '科技創新'], ['文化/s-1683', '文化']],
   url: id => 'https://www.dw.com' + id,
-  async list(t) { const d = dwj(await T('https://www.dw.com/zh-hant/' + t)), sp = d['/graph-api/zh-hant/content/navigation/' + t.slice(-4)].data.content.contentComposition.informationSpaces[0];
+  async list(t) { const d = dwj(await Tf('https://www.dw.com/zh-hant/' + t)), sp = d['/graph-api/zh-hant/content/navigation/' + t.slice(-4)].data.content.contentComposition.informationSpaces[0];
     return [...sp.top_story_thematic_focus[0].contents, ...sp.stories_thematic_focus[0].contents].map(h => ({ id: h.namedUrl, title: h.title })); },
-  async content(id) { let d = dwj(await T('https://www.dw.com' + id)); d = d[Object.keys(d)[1]].data.content;
+  async content(id) { let d = dwj(await Tf('https://www.dw.com' + id)); d = d[Object.keys(d)[1]].data.content;
     return id.includes('video-') ? tm(d.localizedContentDate) + `<p>${d.teaser}</p><video controls playsinline><source src="${d.openGraphMetadata.url}" type="video/mp4"></video>` + share(this.url(id))
       : tm(d.localizedContentDate) + d.text.replace(/poster="data[\s\S]*?"/g, '').replaceAll('data-url="https://static.dw.com/image', 'src="https://static.dw.com/image').replaceAll('${formatId}', '905') + share(this.url(id)); } };
 
@@ -763,33 +767,22 @@ SITES.yahooTW = { tabs: yaTabs,
     const data = await yaStream(t, (c.rr - 1) * 30, 30);
     if (t === '00390a14-17cc-49d2-9e32-79365335f0ca') return data.map(yaVideo);
     return data.map(a => ({ id: yaCa(a).canonicalUrl || yaCa(a).clickthroughUrl, title: a.title || yaCa(a).overrideTitle, sub: yaSub(a) })).filter(i => i.id); },
-  async search(k, c) {   // 舊的 NuwaSearchService 已停用，改解析奇摩搜尋結果頁（文章網址都以 .html 結尾；連結可能被 r.search.yahoo.com 包成轉址）
-    const e = encodeURIComponent(k), b = (c.rr - 1) * 10 + 1, found = new Map(); let lastErr = '';
+  async search(k, c) {   // 解析奇摩新聞搜尋結果頁（每則在 ul.compArticleList > li；連結被 rd.search.yahoo.com 包成轉址，真實網址在 RU= 後面）
+    const d = await Dp(`https://tw.news.search.yahoo.com/news/search?p=${encodeURIComponent(k)}&b=${(c.rr - 1) * 10 + 1}&pz=10`), seen = new Set(), out = [];
     const unwrap = h => { const m = /\/RU=([^/]+)\/RK=/.exec(h); try { return m ? decodeURIComponent(m[1]) : h; } catch { return h; } };
-    const dateRe = /(\d{4})[年\/.-](\d{1,2})[月\/.-](\d{1,2})日?(?:\s*(\d{1,2}):(\d{2}))?/;
-    const ids = el => new Set(qa(el, 'a[href]').map(x => unwrap(x.getAttribute('href') || '').split('?')[0]).filter(h => /yahoo\.com\/.+\.html/.test(h))).size;
-    const nearDate = a => { for (let el = a, n = 0; el && n < 6; el = el.parentElement, n++) { if (ids(el) > 1) break; const m = dateRe.exec(el.textContent); if (m && el.textContent.length < 600) return `${m[1]}/${m[2].padStart(2, '0')}/${m[3].padStart(2, '0')}${m[4] ? ` ${m[4].padStart(2, '0')}:${m[5]}` : ''}`; } return ''; };
-    for (const u of [`https://tw.news.search.yahoo.com/search?p=${e}&b=${b}`, `https://tw.search.yahoo.com/search?p=${e}+site%3Atw.news.yahoo.com&b=${b}`]) {
-      try { const d = await Dp(u);
-        qa(d, 'a[href]').forEach(a => { const href = unwrap(a.getAttribute('href') || ''); if (!/^https?:\/\/(tw\.)?(news|finance|stock)\.yahoo\.com\/.+\.html/.test(href)) return;
-          const id = href.split('?')[0], t = (a.querySelector('h3,h4')?.textContent || a.textContent).replace(/\s+/g, ' ').trim(), o = found.get(id) ?? { title: '', sub: '' };
-          if (t.length >= 6 && t.length > o.title.length) o.title = t; o.sub ||= nearDate(a); if (o.title) found.set(id, o); });
-      } catch (er) { lastErr = er.message; }
-    }
-    if (!found.size) throw new Error(lastErr || '奇摩搜尋頁格式無法辨識（找不到文章連結）');
-    // 結果頁沒有時間的，逐篇讀文章頁的發布時間（同時最多 12 篇、各最多等 8 秒）
-    const need = [...found].filter(([, o]) => !o.sub).slice(0, 12);
-    await Promise.all(need.map(async ([id, o]) => { try {
-      const d = await Promise.race([Dp(id), new Promise((_, no) => setTimeout(no, 8000))]);
-      const ld = qa(d, 'script[type="application/ld+json"]').map(x => /"datePublished"\s*:\s*"([^"]+)"/.exec(x.textContent)?.[1]).find(Boolean);
-      const t = q(d, 'time[datetime]')?.getAttribute('datetime') || q(d, 'meta[property="article:published_time"]')?.content || ld; if (t && !isNaN(new Date(t))) o.sub = tz(t); } catch { } }));
-    return [...found].map(([id, o]) => ({ id, title: o.title, sub: o.sub })); },
+    qa(d, 'ul.compArticleList > li').forEach(h => { const a = q(h, 'h4.s-title a'); if (!a) return;
+      const url = unwrap(a.getAttribute('href') || '').split('?')[0], title = a.textContent.replace(/\s+/g, ' ').replace(/ \| .*$/, '').trim(); if (!title || seen.has(url)) return; seen.add(url);
+      const sub = [q(h, '.s-time')?.textContent.replace(/[·\s]+$/g, '').trim(), q(h, '.s-source')?.textContent.trim()].filter(Boolean).join(' | '), desc = q(h, '.s-desc')?.textContent.trim() ?? '';
+      out.push(/^https?:\/\/(tw\.)?(news|finance|stock)\.yahoo\.com\/.+\.html/.test(url) ? { id: url, title, sub }          // 奇摩自家文章：展開讀全文
+        : { id: url, title, sub, body: (desc ? `<p>${esc(desc)}</p>` : '') + share(url) }); });                                   // 其他媒體：顯示摘要與原文連結
+    if (!out.length) throw new Error('奇摩搜尋頁格式無法辨識（找不到 ul.compArticleList）');
+    return out; },
   async content(id) { const a = q(await Dp(id), 'article'); if (!a) throw new Error('找不到內文'); return a.innerHTML.replaceAll('data-src=', 'src=') + share(id); },
   post(c) { qa(c, 'header').forEach(h => h.remove()); qa(c, 'p').forEach(p => p.textContent.trim() === '' && !p.children.length && p.remove()); } };
 
 // CMoney 投資網誌（伺服器輸出 HTML；列表 ?bid=22814&p=頁碼，文章 note-detail.aspx?nid=）
 const cmo = 'https://www.cmoney.tw/notes/';
-SITES.cmoney = { tabs: [['22814', '投資網誌']],
+SITES.cmoney = { tabs: [['22814', '投資網誌']], probe: 6,
   url: id => id,
   async list(t, c) { const d = await Dp(`${cmo}?bid=${t}&p=${c.rr}`), m = new Map(), dateRe = /(\d{4})-(\d{2})-(\d{2})/;
     qa(d, 'a[href*="note-detail.aspx?nid="]').forEach(a => { const id = L(a, cmo), tt = a.textContent.replace(/\s+/g, ' ').trim(), o = m.get(id) ?? { title: '', sub: '' };
@@ -1275,7 +1268,7 @@ const dl = (name, data) => { const a = Object.assign(document.createElement('a')
 async function diagOne(site, mode) {
   const isS = mode === 'search', sd = SITES[site], label = (isS ? '搜尋·' : '') + (NAME[site] || site), row = { site: isS ? site + '#search' : site, label, status: 'ok', n: 0, emptyTitle: 0, contentChars: 0, imgs: 0, ms: 0, note: '', error: '' };
   const cap = diag.samples[row.site] = [], of = window.fetch, t0 = performance.now();
-  window.fetch = async (...a) => { const r = await of(...a); try { const u = typeof a[0] === 'string' ? a[0] : a[0].url; r.clone().text().then(t => cap.length < 4 && cap.push({ url: u.startsWith(preStr) ? decodeURIComponent(u.slice(preStr.length)) : u, status: r.status, body: t.slice(0, 500000) })); } catch { } return r; };
+  window.fetch = async (...a) => { const r = await of(...a); try { const u = typeof a[0] === 'string' ? a[0] : a[0].url; r.clone().text().then(t => cap.length < (sd.probe ? 14 : 4) && cap.push({ url: u.startsWith(preStr) ? decodeURIComponent(u.slice(preStr.length)) : u, status: r.status, body: t.slice(0, 500000) })); } catch { } return r; };
   const tmo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('逾時 ' + ms / 1000 + ' 秒')), ms))]);
   try {
     const tab = isS ? '' : sd.tabs[0]?.[0] ?? '', c = { rr: 1, cursor: '', t: tab };
@@ -1283,8 +1276,12 @@ async function diagOne(site, mode) {
     const items = await tmo(isS ? sd.search('ETF', c) : sd.list(tab, c), 40000) || []; row.n = items.length; row.emptyTitle = items.filter(i => !i.raw && !i.head && !String(i.title ?? '').trim()).length;
     if (!items.length) row.status = 'fail', row.error = '列表是空的';
     else if (isS && !items.some(i => i.raw) && items.length < 8) row.status = 'warn', row.note = `搜尋結果只有 ${items.length} 筆`;
-    const it = items.find(i => !i.raw && !i.open && !i.vid && !i.body && i.id);
-    if (it && sd.content) { const h = await tmo(sd.content(it.id, c), 40000), d = new DOMParser().parseFromString(h, 'text/html'); row.contentChars = d.body.textContent.trim().length; row.imgs = d.querySelectorAll('img').length; if (row.contentChars < 100 && !row.imgs) { row.status = 'warn'; row.note = '內文過短'; } }
+    const its = items.filter(i => !i.raw && !i.open && !i.vid && !i.body && i.id), it = its[0];
+    if (it && sd.content) { const bad = [];
+      for (const x of its.slice(0, sd.probe || 1)) { try { const h = await tmo(sd.content(x.id, c), 40000), d = new DOMParser().parseFromString(h, 'text/html'), n = d.body.textContent.trim().length, im = d.querySelectorAll('img').length;
+          if (x === it) row.contentChars = n, row.imgs = im; else row.contentChars = Math.min(row.contentChars, n);
+          if (n < 100 && !im) bad.push(`「${String(x.title).slice(0, 12)}」${n}字`); } catch (e) { bad.push(`「${String(x.title).slice(0, 12)}」${e.message}`); } }
+      if (bad.length) { row.status = 'warn'; row.note = '內文異常：' + bad.join('、'); } else if (sd.probe) row.note = `已檢查 ${Math.min(sd.probe, its.length)} 篇`; }
     else row.note = items.some(i => i.vid) ? '影音來源（未測內文）' : items.some(i => i.open) ? '外開連結（未測內文）' : items.some(i => i.body) ? '內文已含在列表' : '';
     if (row.emptyTitle && row.status === 'ok') { row.status = 'warn'; row.note = (row.note ? row.note + '；' : '') + `${row.emptyTitle} 篇標題為空`; }
   } catch (e) { row.status = 'fail'; row.error = String(e.message || e); if (/40[13]|login|登入|unauthorized/i.test(row.error)) row.note = '可能需要登入'; }
@@ -1307,7 +1304,7 @@ async function runDiag() {
 function diagDownload(which) {
   const meta = { time: new Date().toISOString(), ua: navigator.userAgent };
   if (which === 'report') return dl('diag-report.json', { ...meta, rows: diag.rows });
-  const bad = new Set(diag.rows.filter(r => r.status !== 'ok').map(r => r.site)); dl('diag-samples.json', { ...meta, samples: Object.fromEntries(Object.entries(diag.samples).filter(([s]) => bad.has(s))) });
+  const bad = new Set(diag.rows.filter(r => r.status !== 'ok' || SITES[r.site]?.probe).map(r => r.site)); dl('diag-samples.json', { ...meta, samples: Object.fromEntries(Object.entries(diag.samples).filter(([s]) => bad.has(s))) });
 }
 $('diagBtn').onclick = () => {
   closeSheet($('prefs')); openSheet($('modal'));
