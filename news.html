@@ -766,16 +766,46 @@ SITES.yahooTW = { tabs: yaTabs,
   async search(k, c) {   // 舊的 NuwaSearchService 已停用，改解析奇摩搜尋結果頁（文章網址都以 .html 結尾；連結可能被 r.search.yahoo.com 包成轉址）
     const e = encodeURIComponent(k), b = (c.rr - 1) * 10 + 1, found = new Map(); let lastErr = '';
     const unwrap = h => { const m = /\/RU=([^/]+)\/RK=/.exec(h); try { return m ? decodeURIComponent(m[1]) : h; } catch { return h; } };
+    const dateRe = /(\d{4})[年\/.-](\d{1,2})[月\/.-](\d{1,2})日?(?:\s*(\d{1,2}):(\d{2}))?/;
+    const ids = el => new Set(qa(el, 'a[href]').map(x => unwrap(x.getAttribute('href') || '').split('?')[0]).filter(h => /yahoo\.com\/.+\.html/.test(h))).size;
+    const nearDate = a => { for (let el = a, n = 0; el && n < 6; el = el.parentElement, n++) { if (ids(el) > 1) break; const m = dateRe.exec(el.textContent); if (m && el.textContent.length < 600) return `${m[1]}/${m[2].padStart(2, '0')}/${m[3].padStart(2, '0')}${m[4] ? ` ${m[4].padStart(2, '0')}:${m[5]}` : ''}`; } return ''; };
     for (const u of [`https://tw.news.search.yahoo.com/search?p=${e}&b=${b}`, `https://tw.search.yahoo.com/search?p=${e}+site%3Atw.news.yahoo.com&b=${b}`]) {
       try { const d = await Dp(u);
         qa(d, 'a[href]').forEach(a => { const href = unwrap(a.getAttribute('href') || ''); if (!/^https?:\/\/(tw\.)?(news|finance|stock)\.yahoo\.com\/.+\.html/.test(href)) return;
-          const id = href.split('?')[0], t = (a.querySelector('h3,h4')?.textContent || a.textContent).replace(/\s+/g, ' ').trim(); if (t.length >= 6 && t.length > (found.get(id)?.length ?? 0)) found.set(id, t); });
+          const id = href.split('?')[0], t = (a.querySelector('h3,h4')?.textContent || a.textContent).replace(/\s+/g, ' ').trim(), o = found.get(id) ?? { title: '', sub: '' };
+          if (t.length >= 6 && t.length > o.title.length) o.title = t; o.sub ||= nearDate(a); if (o.title) found.set(id, o); });
       } catch (er) { lastErr = er.message; }
     }
-    if (found.size) return [...found].map(([id, title]) => ({ id, title }));
-    throw new Error(lastErr || '奇摩搜尋頁格式無法辨識（找不到文章連結）'); },
+    if (!found.size) throw new Error(lastErr || '奇摩搜尋頁格式無法辨識（找不到文章連結）');
+    // 結果頁沒有時間的，逐篇讀文章頁的發布時間（同時最多 12 篇、各最多等 8 秒）
+    const need = [...found].filter(([, o]) => !o.sub).slice(0, 12);
+    await Promise.all(need.map(async ([id, o]) => { try {
+      const d = await Promise.race([Dp(id), new Promise((_, no) => setTimeout(no, 8000))]);
+      const ld = qa(d, 'script[type="application/ld+json"]').map(x => /"datePublished"\s*:\s*"([^"]+)"/.exec(x.textContent)?.[1]).find(Boolean);
+      const t = q(d, 'time[datetime]')?.getAttribute('datetime') || q(d, 'meta[property="article:published_time"]')?.content || ld; if (t && !isNaN(new Date(t))) o.sub = tz(t); } catch { } }));
+    return [...found].map(([id, o]) => ({ id, title: o.title, sub: o.sub })); },
   async content(id) { const a = q(await Dp(id), 'article'); if (!a) throw new Error('找不到內文'); return a.innerHTML.replaceAll('data-src=', 'src=') + share(id); },
   post(c) { qa(c, 'header').forEach(h => h.remove()); qa(c, 'p').forEach(p => p.textContent.trim() === '' && !p.children.length && p.remove()); } };
+
+// CMoney 投資網誌（伺服器輸出 HTML；列表 ?bid=22814&p=頁碼，文章 note-detail.aspx?nid=）
+const cmo = 'https://www.cmoney.tw/notes/';
+SITES.cmoney = { tabs: [['22814', '投資網誌']],
+  url: id => id,
+  async list(t, c) { const d = await Dp(`${cmo}?bid=${t}&p=${c.rr}`), m = new Map(), dateRe = /(\d{4})-(\d{2})-(\d{2})/;
+    qa(d, 'a[href*="note-detail.aspx?nid="]').forEach(a => { const id = L(a, cmo), tt = a.textContent.replace(/\s+/g, ' ').trim(), o = m.get(id) ?? { title: '', sub: '' };
+      if (tt.length > o.title.length && !/^繼續閱讀/.test(tt)) o.title = tt;
+      if (!o.sub) for (let el = a, n = 0; el && n < 6; el = el.parentElement, n++) { if (new Set(qa(el, 'a[href*="note-detail.aspx?nid="]').map(x => x.getAttribute('href'))).size > 1 && el.querySelector('a') && qa(el, 'a[href*="nid="]').some(x => L(x, cmo) !== id)) break; const x = /最後更新於\s*(\d{4})\.(\d{2})\.(\d{2})\s*(\d{2}:\d{2})/.exec(el.textContent); if (x) { o.sub = `${x[1]}/${x[2]}/${x[3]} ${x[4]}`; break; } const y = dateRe.exec(el.textContent); if (y && el.textContent.length < 800) { o.sub = y[0].replaceAll('-', '/'); break; } }
+      m.set(id, o); });
+    const out = [...m].filter(([, o]) => o.title).map(([id, o]) => ({ id, title: o.title, sub: o.sub }));
+    if (!out.length) throw new Error('CMoney 列表解析不到文章（頁面結構可能已改版，請下載失敗樣本）');
+    return out; },
+  async content(id) { const d = await Dp(id), meta = q(d, 'meta[property="og:description"]')?.content ?? '';
+    const upd = /最後更新於\s*([\d.]+\s*[\d:]+)/.exec(d.body.textContent)?.[1];
+    qa(d, 'script,style,noscript,header,footer,nav,form').forEach(e => e.remove());
+    let b = ['.note-content', '.noteContent', '#noteContent', '.article-content', 'article'].map(s => q(d, s)).find(e => e && e.textContent.trim().length > 80);
+    if (!b) { let best = 0; qa(d, 'div,section').forEach(e => { const sc = [...e.children].filter(x => /^(P|H[1-6]|UL|OL|BLOCKQUOTE|FIGURE|IMG|TABLE)$/.test(x.tagName)).reduce((n, x) => n + x.textContent.length + (x.tagName === 'IMG' ? 60 : 0), 0); if (sc > best) { best = sc; b = e; } }); if (best < 200) b = null; }
+    if (!b) return (meta ? `<p>${esc(meta)}</p>` : '') + share(id);
+    return (upd ? tm(upd.replaceAll('.', '/')) : '') + b.outerHTML.replaceAll('data-src="', 'src="').replaceAll('src="/', 'src="https://www.cmoney.tw/') + share(id); } };
 
 SITES.ytn = { tabs: [['mcd=0117&hcd=03', '放送'], ['mcd=0117&hcd=04', '音樂'], ['mcd=0117&hcd=05', '電影'], ['mcd=0117&hcd=17', '專訪'], ['mcd=0117&hcd=15', '議題'], ['mcd=0117&hcd=20', '焦點'], ['mcd=0117&hcd=18', 'YTN Star News'], ['mcd=0103&hcd=', '社會'], ['mcd=0115&hcd=', '全國'], ['mcd=0101&hcd=', '政治'], ['mcd=0102&hcd=', '經濟'], ['mcd=0104&hcd=', '國際'], ['mcd=0106&hcd=', '文化']], ko: 1,
   url: id => 'https://www.ytn.co.kr/_ln/' + id,
@@ -837,7 +867,7 @@ SITES.note = { tabs: [['daily', '每日筆記'], ['idea', '點子'], ['speak', '
 
 // ===== 首頁按鈕分組（名稱, 標籤）=====
 const GROUPS = [
-  [['lineToday', 'LINE'], ['yahooTW', '奇摩'], ['msnTW', 'MSN 台灣'], ['udn', '聯合'], ['cna', '中央社'], ['cnyes', '鉅亨'], ['wscn', '華爾街見聞'], ['reuters', '路透'], ['ctee', '工商'], ['udnMoney', '經濟'], ['businessToday', '今周刊'], ['businessWeekly', '商周'], ['wealth', '財訊'], ['bbc', 'BBC'], ['dw', '德國之聲'], ['bnext', '數位時代'], ['technews', '科技新報'], ['cnyeshao', '鉅亨號'], ['jin', '金十'], ['sina', '新浪'], ['eastMoney', '東方'], ['msnUS', 'MSN'], ['mstar', 'MStar'], ['isbl', 'ISABELNET'], ['apollo', 'Apollo'], ['blk', 'BlackRock'], ['ishares', 'iShares'], ['bii', 'BII'], ['jpm', 'JPM'], ['gsam', 'GSAM'], ['jpmpb', 'JPM PB'], ['boa', 'BOA'], ['ssga', 'SSGA'], ['substack', 'Substack'], ['liveABC', '每日'], ['note', '筆記']],
+  [['lineToday', 'LINE'], ['yahooTW', '奇摩'], ['msnTW', 'MSN 台灣'], ['udn', '聯合'], ['cna', '中央社'], ['cmoney', 'CMoney'], ['cnyes', '鉅亨'], ['wscn', '華爾街見聞'], ['reuters', '路透'], ['ctee', '工商'], ['udnMoney', '經濟'], ['businessToday', '今周刊'], ['businessWeekly', '商周'], ['wealth', '財訊'], ['bbc', 'BBC'], ['dw', '德國之聲'], ['bnext', '數位時代'], ['technews', '科技新報'], ['cnyeshao', '鉅亨號'], ['jin', '金十'], ['sina', '新浪'], ['eastMoney', '東方'], ['msnUS', 'MSN'], ['mstar', 'MStar'], ['isbl', 'ISABELNET'], ['apollo', 'Apollo'], ['blk', 'BlackRock'], ['ishares', 'iShares'], ['bii', 'BII'], ['jpm', 'JPM'], ['gsam', 'GSAM'], ['jpmpb', 'JPM PB'], ['boa', 'BOA'], ['ssga', 'SSGA'], ['substack', 'Substack'], ['liveABC', '每日'], ['note', '筆記']],
   [['msnVideo', 'MSN'], ['yahooVideo', 'Yahoo'], ['wsjVideo', 'WSJ'], ['bbgVideo', 'Bloomberg']]];
 const FAQ = [['cnyes', '鉅亨', '盤後'], ['wscn', '華爾街見聞', '美股'], ['ctee', '工商', '美債'], ['udnMoney', '經濟日報', '日股'], ['udn', '聯合', 'ETF']];   // [站, 標題, 關鍵字]
 const SEARCH = [['lineToday', 'LINE'], ['yahooTW', '奇摩'], ['cna', '中央社'], ['cnyes', '鉅亨'], ['wscn', '華爾街見聞'], ['ctee', '工商'], ['wealth', '財訊'], ['udnMoney', '經濟日報'], ['businessWeekly', '商周'], ['daily', '筆記'], ['idea', '點子'], ['speak', '英文']];
