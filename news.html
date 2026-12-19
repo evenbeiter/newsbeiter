@@ -15,14 +15,14 @@
 // 在畫面繪製前套用外觀設定，避免閃白
 (()=>{try{const g=k=>{const v=localStorage.getItem('nb.'+k);return v===null?null:JSON.parse(v)},m=g('theme')||'auto',r=document.documentElement;
 r.dataset.theme=m==='dark'||(m==='auto'&&matchMedia('(prefers-color-scheme:dark)').matches)?'dark':'light';
-r.style.setProperty('--scale',(g('scale')||100)/100);r.style.setProperty('--lh',(g('lh')||185)/100);r.style.setProperty('--enr',(g('enr')||90)/100);r.dataset.font=g('font')||'sans';r.dataset.dim=g('dim')===false?'off':'on';r.dataset.tr=g('autoTr')===false?'off':'on'}catch{}})();
+r.style.setProperty('--scale',(g('scale')||100)/100);r.style.setProperty('--lh',(g('lh')||185)/100);r.style.setProperty('--enr',(g('enr')||90)/100);if(g('trs')!=null)r.style.setProperty('--trr',g('trs')/100);r.dataset.font=g('font')||'sans';r.dataset.dim=g('dim')===false?'off':'on';r.dataset.tr=g('autoTr')===false?'off':'on'}catch{}})();
 </script>
 <style>
 :root{
   --bg:#f5edda;--surface:#fbf5e6;--ink:#43362a;--muted:#8a7a66;--line:#e0d4ba;--accent:#9c5a2e;--accent-soft:#ecdfc2;--on-accent:#fffaf0;--warn:#b4472b;
   --ui:system-ui,-apple-system,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
   --serif:"Noto Serif TC","Songti TC","Source Han Serif TC","PMingLiU",Georgia,serif;
-  --scale:1;--lh:1.85;--enr:.9;--read:var(--ui);--top:52px;
+  --scale:1;--lh:1.85;--enr:.9;--trr:var(--enr);--read:var(--ui);--top:52px;
   color-scheme:light}
 html[data-theme=dark]{--bg:#2a2a2c;--surface:#333335;--ink:#ececec;--muted:#9e9ea3;--line:#45454a;--accent:#d8b27a;--accent-soft:#3f3a31;--on-accent:#1d1a14;--warn:#f0906f;color-scheme:dark}
 html[data-font=serif]{--read:var(--serif)}
@@ -77,7 +77,7 @@ html[data-dim=on] .item.read:not(.open) .hd .title{color:var(--muted);font-weigh
 .time{margin:0;font-size:calc(.8125rem*var(--scale));color:var(--muted);font-weight:400;font-variant-numeric:tabular-nums;line-height:1.5}
 .hd img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;background:var(--line);margin-bottom:.2rem}
 .item[data-m3u8].open .hd img,.item[data-hs].open .hd .time{display:none}
-.tr-t{font-size:calc(.95rem*var(--scale));color:var(--muted);margin:.2rem 0 0;line-height:1.55}
+.tr-t{font-size:calc(1.0625rem*var(--scale)*var(--trr));color:var(--muted);margin:.2rem 0 0;line-height:1.55}
 @media(min-width:900px){
   .main{padding-left:0}
   .hd{grid-template-columns:8.5rem 1fr;column-gap:1.4rem}
@@ -103,7 +103,7 @@ a.share:hover,a.share:focus-visible{color:var(--accent);border-color:var(--accen
 html[data-font=serif] .prose{line-height:calc(var(--lh) + .1)}
 .title.en{font-size:calc(1.0625rem*var(--scale)*var(--enr))}
 .prose.en{font-size:calc(1.0625rem*var(--scale)*var(--enr))}
-.prose.en .tr,.prose.en .tr-t{font-size:calc(1em/var(--enr))}
+.prose.en .tr{font-size:calc(1em*var(--trr)/var(--enr))}
 .prose p{margin:0 0 1.05em}
 .prose h1,.prose h2,.prose h3,.prose h4{font-family:var(--serif);line-height:1.45;margin:1.6em 0 .55em;font-size:1.15em}
 .prose a{color:var(--accent);text-underline-offset:3px}
@@ -120,7 +120,7 @@ html[data-font=serif] .prose{line-height:calc(var(--lh) + .1)}
 .prose figcaption,.fs10{font-size:.85em;color:var(--muted)}
 .prose .title{font-size:1em}
 .prose .time{display:block;margin:0 0 .8em}
-.tr{margin:-.4em 0 1.1em;padding:.05em 0 .05em .85em;border-left:3px solid var(--accent);color:var(--ink);opacity:.88}
+.tr{margin:-.4em 0 1.1em;color:var(--ink);opacity:.85;font-size:calc(1em*var(--trr))}
 html[data-tr=off] .tr,html[data-tr=off] .tr-t{display:none}
 .note-block{padding:.8rem 0;border-bottom:1px solid var(--line)}
 .btn-light,.copy-note-btn{display:inline-grid;place-items:center;border:0;background:none;color:var(--muted);padding:6px;border-radius:8px}
@@ -135,6 +135,23 @@ html[data-tr=off] .tr,html[data-tr=off] .tr-t{display:none}
 .state{padding:3.5rem 0 2rem;color:var(--muted)}
 .state h2{font-family:var(--serif);font-size:1.15rem;color:var(--ink);margin:0 0 .4rem}
 .state p{margin:0 0 1rem;max-width:32em}
+.welcome{position:fixed;inset:0;z-index:100;display:grid;place-items:center;padding:24px max(24px,env(safe-area-inset-left)) max(24px,env(safe-area-inset-bottom));background:var(--bg);overflow:hidden;transition:opacity .3s ease}
+.welcome[hidden]{display:none}
+.welcome.out{opacity:0;pointer-events:none}
+.sun{position:absolute;left:50%;bottom:0;width:min(150vmin,1100px);aspect-ratio:1;border-radius:50%;transform:translate(-50%,62%);background:radial-gradient(circle,var(--accent) 0,var(--accent) 38%,color-mix(in srgb,var(--accent) 35%,transparent) 52%,transparent 70%);opacity:.5;animation:rise 1.5s cubic-bezier(.2,.8,.2,1) both}
+@keyframes rise{from{transform:translate(-50%,112%);opacity:0}to{transform:translate(-50%,62%);opacity:.5}}
+.wc{position:relative;max-width:30rem;text-align:center;display:grid;gap:1rem;justify-items:center}
+.wc-date{margin:0;color:var(--muted);font-size:.95rem;animation:wcin .8s .35s ease both}
+.wc-hero{margin:0;font-family:var(--serif);font-weight:800;font-size:clamp(2.6rem,12vw,4.6rem);line-height:1.15;letter-spacing:.01em;animation:wcin .9s .45s cubic-bezier(.2,.8,.2,1) both}
+.wc-greet{margin:0;font-size:1.05rem;animation:wcin .8s .65s ease both}
+.wc-q{margin:.6rem 0 0;padding:0;animation:wcin .8s .85s ease both}
+.wc-q p{margin:0;font-family:var(--serif);font-style:italic;font-size:1.2rem;line-height:1.6}
+.wc-q footer{margin-top:.5rem;color:var(--muted);font-size:.9rem}
+.wc-q footer::before{content:"— "}
+.wc-go:focus:not(:focus-visible){outline:none}
+.wc-go{margin-top:1rem;padding:12px 34px;font-size:1.02rem;border-radius:999px;animation:wcin .8s 1.05s ease both}
+@keyframes wcin{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.sun,.wc>*,.wc-q{animation:none}}
 .solid{border:0;background:var(--accent);color:var(--on-accent);border-radius:10px;padding:8px 18px;font-weight:600}
 .sk{padding:1rem 0 1rem 1.05rem;border-left:2px solid var(--line)}
 .sk i{display:block;height:.95rem;border-radius:6px;margin:.55rem 0;background:linear-gradient(90deg,var(--line),var(--surface),var(--line));background-size:200% 100%;animation:sh 1.3s linear infinite}
@@ -292,9 +309,14 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
       <div class="size"><button class="icon" id="enrDown" aria-label="英文縮小">−</button><input id="enrRange" type="range" min="70" max="110" step="5" aria-label="英文字體比例"><button class="icon" id="enrUp" aria-label="英文放大">+</button></div>
       <div style="display:flex;justify-content:space-between;align-items:center"><span class="hint" id="enrVal"></span><button class="ghost" id="enrReset" style="padding:3px 12px">重設</button></div>
       <div class="sample en" style="margin-top:.6rem;font-size:calc(1.0625rem*var(--scale)*var(--enr))">ETF net inflows rose as US stocks closed higher.</div>
+      <div class="grp">翻譯字體大小</div>
+      <div class="size"><button class="icon" id="trDown" aria-label="翻譯縮小">−</button><input id="trRange" type="range" min="70" max="110" step="5" aria-label="翻譯字體大小"><button class="icon" id="trUp" aria-label="翻譯放大">+</button></div>
+      <div style="display:flex;justify-content:space-between;align-items:center"><span class="hint" id="trVal"></span><button class="ghost" id="trReset" style="padding:3px 12px">同英文</button></div>
+      <div class="sample" style="margin-top:.6rem;font-size:calc(1.0625rem*var(--scale)*var(--trr))">美股收盤走高，ETF 單日資金淨流入。</div>
       <div style="margin-top:.8rem">
         <div class="row"><div><b>淡化已讀</b><small>已開啟過的文章標題變淡</small></div><button class="sw" id="swDim" role="switch" aria-label="淡化已讀"></button></div>
         <div class="row"><div><b>自動翻譯英文</b><small>捲到才翻譯，關閉可省 API 用量</small></div><button class="sw" id="swTr" role="switch" aria-label="自動翻譯"></button></div>
+        <div class="row"><div><b>開啟時顯示歡迎畫面</b><small>每次開啟 App 顯示一次，附每日英文名言</small></div><div style="display:flex;gap:8px;align-items:center"><button class="ghost" id="wcPreview" style="padding:4px 12px">預覽</button><button class="sw" id="swWc" role="switch" aria-label="歡迎畫面"></button></div></div>
         <div class="row"><div><b>已讀紀錄</b><small id="readCount"></small></div><button class="ghost" id="clearRead">清除</button></div>
         <div class="row"><div><b>來源診斷</b><small>逐一檢查各來源是否抓得到</small></div><button class="ghost" id="diagBtn">開始</button></div>
       </div>
@@ -317,6 +339,16 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
 </div>
 <button id="up" class="up" hidden aria-label="回到頂端"><i data-i="up"></i></button>
 <div id="toast" class="toast" role="status"></div>
+<div id="welcome" class="welcome" hidden role="dialog" aria-modal="true" aria-label="歡迎">
+  <div class="sun" aria-hidden="true"></div>
+  <div class="wc">
+    <p class="wc-date" id="wcDate"></p>
+    <h1 class="wc-hero" lang="ko">뉴스베이터<br>입니다!</h1>
+    <p class="wc-greet" id="wcGreet"></p>
+    <blockquote class="wc-q"><p id="wcQ" lang="en"></p><footer id="wcA"></footer></blockquote>
+    <button class="solid wc-go" id="wcGo">開始閱讀</button>
+  </div>
+</div>
 
 <script>
 // ===== News — 單檔版（外觀＋邏輯）。來源引擎在下方 sites 區段 =====
@@ -429,7 +461,7 @@ SITES.boa = { tabs: [['', 'Latest']],
 const bt = 'https://www.businesstoday.com.tw/';
 SITES.businessToday = { tabs: [['news/', '最新'], ['catalog/183007/list/page/', '投資理財'], ['catalog/183020/list/page/', '保險稅制'], ['catalog/183014/list/page/', '產業時事'], ['catalog/183028/list/page/', '職場生活']],
   async list(t, c) { const d = await Dp(bt + t + c.rr); return qa(d, 'a.article__item').map(h => ({ id: L(h, bt), title: h.children[1].children[1].textContent })); },
-  async search(k, c) { const d = await Dp(`${bt}group_search/article?count=30&keywords=${k}&page=${c.rr}`);
+  async search(k, c) { const d = await Dp(`${bt}group_search/article?count=30&keywords=${encodeURIComponent(k)}&page=${c.rr}`);
     return qa(d, '.searchitem__content').map(h => ({ id: L(h.children[1].children[0], bt).split('?')[0], title: h.children[1].textContent })); },
   async content(id) { const d = await Dp(id), x = s => q(d, s);
     return tm(`${x('.context__info-item--date')?.textContent ?? ''} | ${x('.context__info-item--author')?.textContent ?? ''}`) + `<p>${x('.article__introduction')?.innerHTML ?? ''}</p>` + (x('div[itemprop="articleBody"]')?.outerHTML.replaceAll('<p>&nbsp;</p>', '') ?? '') + share(id); } };
@@ -449,7 +481,7 @@ SITES.businessWeekly = { tabs: [['0000000000', '最新'], ['0000000316', '國際
 
 SITES.cna = { tabs: [['aall', '即時'], ['aopl', '國際'], ['aie', '產經'], ['asc', '證券'], ['ait', '科技'], ['ahel', '生活'], ['amov', '娛樂']],
   async list(t) { const r = await Jp('https://www.cna.com.tw/cna2018api/api/WNewsList', POST({ action: '0', category: t, pagesize: '100', pageidx: 1 }, 1)); return r.ResultData.Items.map(i => i.PageUrl.includes('cna.com.tw') ? { id: i.PageUrl, title: i.HeadLine } : { open: i.PageUrl, title: i.HeadLine }); },
-  async search(k) { const d = await Dp('https://www.cna.com.tw/search/hysearchws.aspx?q=' + k);
+  async search(k) { const d = await Dp('https://www.cna.com.tw/search/hysearchws.aspx?q=' + encodeURIComponent(k));
     return qa(d, 'ul#jsMainList li').map(h => ({ id: L(q(h, 'a'), 'https://www.cna.com.tw'), title: q(h, 'h2').textContent, sub: q(h, '.date').textContent })); },
   async content(id) { const d = await Dp(id); return tm(q(d, '.updatetime')?.textContent ?? '') + (q(d, '.paragraph') ?? q(d, 'article')).outerHTML.replaceAll('</span></a><a', '</span></a><br><a') + share(id); } };
 
@@ -461,7 +493,7 @@ SITES.cnyes = { tabs: [['headline', '頭條'], ['wd_stock', '美股'], ['#ETF', 
     if (t === 'topics') return (await Jp(`${cy}project/index?page=${c.rr}`)).items.data.map(a => ({ open: a.link, title: a.title }));
     if (t[0] === '#') return this.search(t.slice(1), c);
     return (await Jp(`${cy}newslist/category/${t}?limit=30&page=${c.rr}`)).items.data.map(a => ({ id: String(a.newsId), title: a.title, body: tm(tz(a.publishAt * 1000)) + cnyesBtn(decodeHTMLEntities(a.content)) + share(this.url(a.newsId)) })); },
-  async search(k, c) { return ((await Jp(`${cy}search?q=${k}&page=${c.rr}`)).items.data ?? []).map(a => ({ id: String(a.newsId), title: a.title, body: tm(tz(a.publishAt * 1000)) })); },
+  async search(k, c) { return ((await Jp(`${cy}search?q=${encodeURIComponent(k)}&page=${c.rr}`)).items.data ?? []).map(a => ({ id: String(a.newsId), title: a.title, body: tm(tz(a.publishAt * 1000)) })); },
   async content(id) { const s = await Jp(`${cy}news/${id}?status=no_token`); return cnyesBtn(decodeHTMLEntities(s.items.content)) + share(this.url(id)); } };
 
 SITES.cnyeshao = { tabs: [['W_1', '最新'], ['W_2', '推薦'], ['W_8', '美股'], ['W_40', '台股'], ['W_14', '國際'], ['W_62', '宏觀'], ['W_11', '外匯'], ['W_13', '商品期貨'], ['W_40', '科技'], ['30', '美股艾大叔'], ['361680', '華爾街脈動'], ['444', 'RexAA'], ['443', '小小天下'], ['29', '北風窗'], ['113', '老馬記']],
@@ -487,7 +519,7 @@ const ct = 'https://www.ctee.com.tw';
 SITES.ctee = { tabs: [['livenews/ctee/', '即時'], ['category/finance/', '要聞'], ['category/stock/', '證券'], ['category/finance/', '金融'], ['category/wealth/', '理財'], ['category/industry/', '產業'], ['category/house/', '房市'], ['category/world/', '國際'], ['category/view/', '觀點'], ['category/bookstore/', '書房'], ['category/lohas/', '樂活']],
   url: id => ct + id,
   async list(t, c) { return (await J(`${ct}/api/${t}${c.rr}`)).map(h => ({ id: h.hyperLink, title: h.title, sub: tz(h.publishDatetime) })); },
-  async search(k, c) { return (await J(`${ct}/api/search/${k}?p=${c.rr}`)).map(h => ({ id: h.articleUrl, title: h.title, sub: h.publishDate })); },
+  async search(k, c) { return (await J(`${ct}/api/search/${encodeURIComponent(k)}?p=${c.rr}`)).map(h => ({ id: h.articleUrl, title: h.title, sub: h.publishDate })); },
   async content(id) { return (await J(ct + '/api' + id)).contents + share(ct + id); } };
 
 const dwj = s => { const x = [...D(s).querySelectorAll('script')].pop().textContent; return JSON.parse(x.slice(22, -2)); };
@@ -587,7 +619,7 @@ SITES.lineToday = { tabs: [['top', '熱門'], ['finance', '理財'], ['100140', 
         (await Promise.all(ids.map(d => Jp(`${lt}api/v6/listings/${d}?country=tw&offset=${(c.rr - 1) * 20}&length=20`)))).forEach(r => lineItems(r.items, m));
         (await Promise.all(flows.map(f => Jp(`${lt}webapi/recommendation/flow/global?setting=${f.flowSettingId}&offset=${(c.rr - 1) * 20}&length=20`)))).forEach(r => lineItems(r.items.flatMap(x => [x, ...(x.contents || [])]), m)); } }
     return lineOut(m); },
-  async search(k) { const m = new Map(); lineItems((await Jp(`${lt}webapi/listing/search?country=tw&query=${k}`)).items, m); return lineOut(m, 1); },
+  async search(k) { const m = new Map(); lineItems((await Jp(`${lt}webapi/listing/search?country=tw&query=${encodeURIComponent(k)}`)).items, m); return lineOut(m, 1); },
   url: () => lt,
   async content(id) { const a = (await Jp(`${lt}webapi/portal/page/setting/article?country=tw&hash=${id}`)).data; if (!a) throw 0;
     const body = a.content.replace(/img data-hashid="/g, 'img src="https://today-obs.line-scdn.net/');
@@ -668,7 +700,7 @@ SITES.udn = { tabs: [['id=&channelId=1&cate_id=0&type=breaknews', '最新'], ['c
   url: id => U(id, ud),
   async list(t, c) { const f = async n => (await J(`${ud}/api/more?${t}&page=${n}`)).lists, k = (await f(c.rr - 1)).length < 18 ? 5 : 1;
     return (await Promise.all([...Array(k)].map((_, i) => f((c.rr - 1) * k + i)))).flat().map(udnItem); },
-  async search(k, c) { const u = k === 'ETF' ? `${ud}/api/more?id=tag:${k}&channelId=2&type=searchtag&page=${c.rr}` : `${ud}/api/more?channelId=2&type=searchword&id=search:${k}&page=${c.rr}`;
+  async search(k, c) { const u = k === 'ETF' ? `${ud}/api/more?id=tag:${k}&channelId=2&type=searchtag&page=${c.rr}` : `${ud}/api/more?channelId=2&type=searchword&id=search:${encodeURIComponent(k)}&page=${c.rr}`;
     return (await Jp(u)).lists.map(h => ({ id: h.titleLink, title: h.title })); },
   async content(id) { const d = await Dp(U(id, ud)); return tm(q(d, '.authors').textContent) + q(d, '.article-content').outerHTML + share(U(id, ud)); } };
 
@@ -705,7 +737,7 @@ SITES.wscn = { tabs: [['global', '最新'], ['shares', '股市'], ['bonds', '債
       if (h.resource_type !== 'topic' && h.resource_type !== 'theme') out.push({ id: `${h.resource_type}s/${r.id}`, title: s2t(r.title) });
       else r.contents.forEach(d => out.push({ id: `${d.resource_type}s/${d.resource.id}`, title: s2t(`【${r.title}】${d.resource.title}`) })); });
     return out; },
-  async search(k, c) { const s = await J(`${ws}search/article?limit=20&query=${k}&cursor=${c.cursor}`); c.cursor = s.data.next_cursor; return s.data.items.map(h => ({ id: 'articles/' + h.id, title: s2t(h.title) })); },
+  async search(k, c) { const s = await J(`${ws}search/article?limit=20&query=${encodeURIComponent(k)}&cursor=${c.cursor}`); c.cursor = s.data.next_cursor; return s.data.items.map(h => ({ id: 'articles/' + h.id, title: s2t(h.title) })); },
   async content(id) { const s = await J(`${ws}content/${id}?extract=0`); return tm(tz(s.data.display_time * 1000)) + s.data.content + share(this.url(id)); } };
 
 // Yahoo 奇摩（新聞 + 影音共用 stream API）
@@ -727,9 +759,16 @@ SITES.yahooTW = { tabs: yaTabs,
     const data = await yaStream(t, (c.rr - 1) * 30, 30);
     if (t === '00390a14-17cc-49d2-9e32-79365335f0ca') return data.map(yaVideo);
     return data.map(a => ({ id: yaCa(a).canonicalUrl || yaCa(a).clickthroughUrl, title: a.title || yaCa(a).overrideTitle, sub: yaSub(a) })).filter(i => i.id); },
-  async search(k, c) { const n = 3, out = [];
-    for (let i = 0; i < n; i++) (await Jp(`${yaTW}/_td-news/api/resource/NuwaSearchService.newsSearch;loadMore=true;query=${k};offset=${n * 10 * (c.rr - 1) + i * 10}`)).data.forEach(h => out.push({ id: yaTW + h.url, title: h.title, sub: `${h.published_at} | ${h.provider_name}` }));
-    return out; },
+  async search(k, c) {   // 舊的 NuwaSearchService 已停用，改解析奇摩搜尋結果頁（文章網址都以 .html 結尾；連結可能被 r.search.yahoo.com 包成轉址）
+    const e = encodeURIComponent(k), b = (c.rr - 1) * 10 + 1, found = new Map(); let lastErr = '';
+    const unwrap = h => { const m = /\/RU=([^/]+)\/RK=/.exec(h); try { return m ? decodeURIComponent(m[1]) : h; } catch { return h; } };
+    for (const u of [`https://tw.news.search.yahoo.com/search?p=${e}&b=${b}`, `https://tw.search.yahoo.com/search?p=${e}+site%3Atw.news.yahoo.com&b=${b}`]) {
+      try { const d = await Dp(u);
+        qa(d, 'a[href]').forEach(a => { const href = unwrap(a.getAttribute('href') || ''); if (!/^https?:\/\/(tw\.)?(news|finance|stock)\.yahoo\.com\/.+\.html/.test(href)) return;
+          const id = href.split('?')[0], t = (a.querySelector('h3,h4')?.textContent || a.textContent).replace(/\s+/g, ' ').trim(); if (t.length >= 6 && t.length > (found.get(id)?.length ?? 0)) found.set(id, t); });
+        if (found.size) return [...found].map(([id, title]) => ({ id, title })); } catch (er) { lastErr = er.message; }
+    }
+    throw new Error(lastErr || '奇摩搜尋頁格式無法辨識（找不到文章連結）'); },
   async content(id) { const a = q(await Dp(id), 'article'); if (!a) throw new Error('找不到內文'); return a.innerHTML.replaceAll('data-src=', 'src=') + share(id); },
   post(c) { qa(c, 'header').forEach(h => h.remove()); qa(c, 'p').forEach(p => p.textContent.trim() === '' && !p.children.length && p.remove()); } };
 
@@ -806,7 +845,7 @@ const wide = matchMedia('(min-width:1100px)'), dark$ = matchMedia('(prefers-colo
 let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); };
 
 // ---------- 偏好 ----------
-const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), lh: store.get('lh', 185), enr: store.get('enr', 90), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
+const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), lh: store.get('lh', 185), enr: store.get('enr', 90), trs: store.get('trs', null), welcome: store.get('welcome', true), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
 const isDark = () => pref.theme === 'dark' || (pref.theme === 'auto' && dark$.matches);
 function applyTheme() {
   const d = isDark(); html.dataset.theme = d ? 'dark' : 'light';
@@ -824,14 +863,19 @@ function setLh(v, save = true) {
 }
 function setEnr(v, save = true) {
   pref.enr = Math.max(70, Math.min(110, Math.round(v / 5) * 5)); html.style.setProperty('--enr', pref.enr / 100);
-  $('enrRange').value = pref.enr; $('enrVal').textContent = `英文為中文的 ${pref.enr}%${pref.enr === 90 ? '（預設）' : ''}`; if (save) store.set('enr', pref.enr);
+  $('enrRange').value = pref.enr; $('enrVal').textContent = `英文為中文的 ${pref.enr}%${pref.enr === 90 ? '（預設）' : ''}`; if (save) store.set('enr', pref.enr); if (pref.trs == null && $('trRange')) setTrs(null, false);
 }
 const isEn = h => { const t = String(h ?? '').replace(/<[^>]*>/g, ''), cj = (t.match(/[\u3400-\u9FFF\uF900-\uFAFF]/g) || []).length, la = (t.match(/[A-Za-z]/g) || []).length; return la > 12 && cj / (cj + la) < .1; };
+function setTrs(v, save = true) {
+  pref.trs = v == null ? null : Math.max(70, Math.min(110, Math.round(v / 5) * 5));
+  if (pref.trs == null) html.style.removeProperty('--trr'); else html.style.setProperty('--trr', pref.trs / 100);
+  $('trRange').value = pref.trs ?? pref.enr; $('trVal').textContent = pref.trs == null ? `同英文（${pref.enr}%）` : `中文的 ${pref.trs}%`; if (save) store.set('trs', pref.trs);
+}
 function setSwitch(id, key, attr) { const on = pref[key]; $(id).setAttribute('aria-checked', on); html.dataset[attr] = on ? 'on' : 'off'; }
 function applyPrefs() {
-  applyTheme(); setScale(pref.scale, false); setLh(pref.lh, false); setEnr(pref.enr, false); html.dataset.font = pref.font;
+  applyTheme(); setScale(pref.scale, false); setLh(pref.lh, false); setEnr(pref.enr, false); setTrs(pref.trs, false); html.dataset.font = pref.font;
   document.querySelectorAll('#fontSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === pref.font));
-  setSwitch('swDim', 'dim', 'dim'); setSwitch('swTr', 'autoTr', 'tr'); $('readCount').textContent = `已記錄 ${read.size} 篇`;
+  setSwitch('swDim', 'dim', 'dim'); setSwitch('swTr', 'autoTr', 'tr'); setSwitch('swWc', 'welcome', 'wc'); $('readCount').textContent = `已記錄 ${read.size} 篇`;
 }
 
 // ---------- 已讀 ----------
@@ -966,7 +1010,7 @@ $('paneSearch').addEventListener('click', e => {
 $('q').addEventListener('keydown', e => { if (e.key !== 'Enter') return; const kw = e.target.value.trim(), s = store.get('lastq', 'cnyes'); if (kw) { openSearch(s, kw); renderSearchPane(); } });
 
 // ---------- 內文展開 ----------
-const FOOT = '<div class="foot"><button class="ghost" data-act="collapse">收合</button></div>';
+const FOOT = '';
 async function fillContent(site, id, target, foot = true) {
   const sd = SITES[site]; target.innerHTML = '<div class="spin"></div>'; let h;
   try { if (sd.cvt) await lib('opencc'); h = await sd.content(id, S); } catch (e) { console.warn(e); h = more(sd.url?.(id, S) ?? id); }
@@ -1098,6 +1142,8 @@ $('lhRange').oninput = e => setLh(+e.target.value);
 $('lhDown').onclick = () => setLh(pref.lh - 10); $('lhUp').onclick = () => setLh(pref.lh + 10); $('lhReset').onclick = () => setLh(185);
 $('enrRange').oninput = e => setEnr(+e.target.value);
 $('enrDown').onclick = () => setEnr(pref.enr - 5); $('enrUp').onclick = () => setEnr(pref.enr + 5); $('enrReset').onclick = () => setEnr(90);
+$('trRange').oninput = e => setTrs(+e.target.value);
+$('trDown').onclick = () => setTrs((pref.trs ?? pref.enr) - 5); $('trUp').onclick = () => setTrs((pref.trs ?? pref.enr) + 5); $('trReset').onclick = () => setTrs(null);
 $('szRange').oninput = e => setScale(+e.target.value);
 $('szDown').onclick = () => setScale(pref.scale - 10); $('szUp').onclick = () => setScale(pref.scale + 10); $('szReset').onclick = () => setScale(100);
 $('swDim').onclick = () => { pref.dim = !pref.dim; store.set('dim', pref.dim); applyPrefs(); };
@@ -1134,18 +1180,72 @@ applyPrefs(); renderSources(); renderSearchPane(); home();
 fetch(backendUrl + '/healthcheck').catch(() => { });      // 先喚醒 Render
 enterApp();
 
+// ===================== 歡迎畫面 =====================
+const QUOTES = [
+  ['The stock market is a device for transferring money from the impatient to the patient.', 'Warren Buffett'],
+  ['Be fearful when others are greedy, and greedy when others are fearful.', 'Warren Buffett'],
+  ['Price is what you pay. Value is what you get.', 'Warren Buffett'],
+  ['Risk comes from not knowing what you are doing.', 'Warren Buffett'],
+  ['The investor’s chief problem — and even his worst enemy — is likely to be himself.', 'Benjamin Graham'],
+  ['The four most dangerous words in investing are: “this time it’s different.”', 'Sir John Templeton'],
+  ['In investing, what is comfortable is rarely profitable.', 'Robert Arnott'],
+  ['Diversification is the only free lunch in investing.', 'Harry Markowitz'],
+  ['An investment in knowledge pays the best interest.', 'Benjamin Franklin'],
+  ['Well done is better than well said.', 'Benjamin Franklin'],
+  ['Energy and persistence conquer all things.', 'Benjamin Franklin'],
+  ['The best time to plant a tree was twenty years ago. The second best time is now.', 'Proverb'],
+  ['Fall seven times, stand up eight.', 'Japanese proverb'],
+  ['The journey of a thousand miles begins with a single step.', 'Lao Tzu'],
+  ['We are what we repeatedly do. Excellence, then, is not an act, but a habit.', 'Will Durant'],
+  ['Chance favours only the prepared mind.', 'Louis Pasteur'],
+  ['Nothing in life is to be feared, it is only to be understood.', 'Marie Curie'],
+  ['Knowing is not enough; we must apply.', 'Johann Wolfgang von Goethe'],
+  ['The expert in anything was once a beginner.', 'Helen Hayes'],
+  ['The best way to predict the future is to invent it.', 'Alan Kay'],
+  ['Stay hungry. Stay foolish.', 'Steve Jobs'],
+  ['The only way to do great work is to love what you do.', 'Steve Jobs'],
+  ['Do what you can, with what you have, where you are.', 'Theodore Roosevelt'],
+  ['Whether you think you can, or you think you can’t — you’re right.', 'Henry Ford'],
+  ['He who has a why to live can bear almost any how.', 'Friedrich Nietzsche'],
+  ['Perseverance is not a long race; it is many short races one after the other.', 'Walter Elliot'],
+  ['The more that you read, the more things you will know. The more that you learn, the more places you’ll go.', 'Dr. Seuss'],
+  ['I learned that courage was not the absence of fear, but the triumph over it.', 'Nelson Mandela'],
+  ['The only thing we have to fear is fear itself.', 'Franklin D. Roosevelt'],
+  ['Time in the market beats timing the market.', 'Market adage']];
+function showWelcome(force) {
+  if (!force && (!pref.welcome || sessionStorage.getItem('nb.wc'))) return;
+  const w = $('welcome'), d = new Date(), h = d.getHours(), day = Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
+  const [q, a] = QUOTES[(day + d.getFullYear()) % QUOTES.length];
+  $('wcDate').textContent = d.toLocaleDateString('zh-TW', { month: 'long', day: 'numeric', weekday: 'long' });
+  $('wcGreet').textContent = h < 5 ? '夜深了，看完重點就早點休息。' : h < 11 ? '早安，新的一天，先掌握最新消息。' : h < 14 ? '午安，利用空檔補充一點資訊。' : h < 18 ? '午後好，來整理今天的重點。' : h < 23 ? '晚上好，花幾分鐘看看世界發生了什麼。' : '夜深了，看完重點就早點休息。';
+  $('wcQ').textContent = q; $('wcA').textContent = a;
+  try { sessionStorage.setItem('nb.wc', '1'); } catch { }
+  w.hidden = false; w.classList.remove('out'); document.body.classList.add('lock'); $('wcGo').focus({ preventScroll: true });
+}
+function hideWelcome() {
+  const w = $('welcome'); if (w.hidden) return false;
+  w.classList.add('out'); setTimeout(() => { w.hidden = true; lockSync(); }, 320); return true;
+}
+$('wcGo').onclick = hideWelcome;
+$('welcome').addEventListener('click', e => { if (e.target.id === 'welcome' || e.target.classList.contains('sun')) hideWelcome(); });
+addEventListener('keydown', e => { if (!$('welcome').hidden && ['Escape', 'Enter', ' '].includes(e.key)) { e.preventDefault(); e.stopImmediatePropagation(); hideWelcome(); } }, true);
+$('swWc').onclick = () => { pref.welcome = !pref.welcome; store.set('welcome', pref.welcome); applyPrefs(); if (pref.welcome) toast('下次開啟會顯示歡迎畫面'); };
+$('wcPreview').onclick = () => { closeSheet($('prefs')); showWelcome(true); };
+showWelcome();
+
+
 // ===================== 來源診斷 =====================
 const diag = { rows: [], samples: {}, running: false };
 const dl = (name, data) => { const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' })), download: name }); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); };
-async function diagOne(site) {
-  const sd = SITES[site], label = NAME[site] || site, row = { site, label, status: 'ok', n: 0, emptyTitle: 0, contentChars: 0, imgs: 0, ms: 0, note: '', error: '' };
-  const cap = diag.samples[site] = [], of = window.fetch, t0 = performance.now();
+async function diagOne(site, mode) {
+  const isS = mode === 'search', sd = SITES[site], label = (isS ? '搜尋·' : '') + (NAME[site] || site), row = { site: isS ? site + '#search' : site, label, status: 'ok', n: 0, emptyTitle: 0, contentChars: 0, imgs: 0, ms: 0, note: '', error: '' };
+  const cap = diag.samples[row.site] = [], of = window.fetch, t0 = performance.now();
   window.fetch = async (...a) => { const r = await of(...a); try { const u = typeof a[0] === 'string' ? a[0] : a[0].url; r.clone().text().then(t => cap.length < 4 && cap.push({ url: u.startsWith(preStr) ? decodeURIComponent(u.slice(preStr.length)) : u, status: r.status, body: t.slice(0, 500000) })); } catch { } return r; };
   const tmo = (p, ms) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('逾時 ' + ms / 1000 + ' 秒')), ms))]);
   try {
-    const tab = sd.tabs[0]?.[0] ?? '', c = { rr: 1, cursor: '', t: tab };
+    const tab = isS ? '' : sd.tabs[0]?.[0] ?? '', c = { rr: 1, cursor: '', t: tab };
     if (sd.cvt) await lib('opencc');
-    const items = await tmo(sd.list(tab, c), 40000) || []; row.n = items.length; row.emptyTitle = items.filter(i => !i.raw && !i.head && !String(i.title ?? '').trim()).length;
+    const items = await tmo(isS ? sd.search('ETF', c) : sd.list(tab, c), 40000) || []; row.n = items.length; row.emptyTitle = items.filter(i => !i.raw && !i.head && !String(i.title ?? '').trim()).length;
     if (!items.length) row.status = 'fail', row.error = '列表是空的';
     const it = items.find(i => !i.raw && !i.open && !i.vid && !i.body && i.id);
     if (it && sd.content) { const h = await tmo(sd.content(it.id, c), 40000), d = new DOMParser().parseFromString(h, 'text/html'); row.contentChars = d.body.textContent.trim().length; row.imgs = d.querySelectorAll('img').length; if (row.contentChars < 100 && !row.imgs) { row.status = 'warn'; row.note = '內文過短'; } }
@@ -1164,7 +1264,8 @@ function diagRender() {
 async function runDiag() {
   if (diag.running) return; diag.running = true; diag.rows = []; diag.samples = {};
   const btn = $('diagRun'), sites = [...new Set(GROUPS.flat().map(x => x[0]))].filter(s => SITES[s]?.list && SITES[s].tabs.length);
-  for (let i = 0; i < sites.length; i++) { btn.textContent = `檢查中 ${i + 1}/${sites.length}…`; btn.disabled = true; diag.rows.push(await diagOne(sites[i])); diagRender(); }
+  const jobs = [...sites.map(s => [s, '']), ...SEARCH.map(x => x[0]).filter(s => SITES[s]?.search).map(s => [s, 'search'])];
+  for (let i = 0; i < jobs.length; i++) { btn.textContent = `檢查中 ${i + 1}/${jobs.length}…`; btn.disabled = true; diag.rows.push(await diagOne(...jobs[i])); diagRender(); }
   btn.textContent = '重新檢查'; btn.disabled = false; diag.running = false; $('diagDl').hidden = false;
 }
 function diagDownload(which) {
