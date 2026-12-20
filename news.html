@@ -782,7 +782,7 @@ SITES.yahooTW = { tabs: yaTabs,
 
 // CMoney 投資網誌（伺服器輸出 HTML；列表 ?bid=22814&p=頁碼，文章 note-detail.aspx?nid=）
 const cmo = 'https://www.cmoney.tw/notes/';
-SITES.cmoney = { tabs: [['22814', '投資網誌']], probe: 6,
+SITES.cmoney = { tabs: [['22814', '投資網誌']],
   url: id => id,
   async list(t, c) { const d = await Dp(`${cmo}?bid=${t}&p=${c.rr}`), m = new Map(), dateRe = /(\d{4})-(\d{2})-(\d{2})/;
     qa(d, 'a[href*="note-detail.aspx?nid="]').forEach(a => { const id = L(a, cmo), tt = a.textContent.replace(/\s+/g, ' ').trim(), o = m.get(id) ?? { title: '', sub: '' };
@@ -792,13 +792,12 @@ SITES.cmoney = { tabs: [['22814', '投資網誌']], probe: 6,
     const out = [...m].filter(([, o]) => o.title).map(([id, o]) => ({ id, title: o.title, sub: o.sub }));
     if (!out.length) throw new Error('CMoney 列表解析不到文章（頁面結構可能已改版，請下載失敗樣本）');
     return out; },
-  async content(id) { const d = await Dp(id), meta = q(d, 'meta[property="og:description"]')?.content ?? '';
-    const upd = /最後更新於\s*([\d.]+\s*[\d:]+)/.exec(d.body.textContent)?.[1];
-    qa(d, 'script,style,noscript,header,footer,nav,form').forEach(e => e.remove());
-    let b = ['.note-content', '.noteContent', '#noteContent', '.article-content', 'article'].map(s => q(d, s)).find(e => e && e.textContent.trim().length > 80);
-    if (!b) { let best = 0; qa(d, 'div,section').forEach(e => { const sc = [...e.children].filter(x => /^(P|H[1-6]|UL|OL|BLOCKQUOTE|FIGURE|IMG|TABLE)$/.test(x.tagName)).reduce((n, x) => n + x.textContent.length + (x.tagName === 'IMG' ? 60 : 0), 0); if (sc > best) { best = sc; b = e; } }); if (best < 200) b = null; }
-    if (!b) return (meta ? `<p>${esc(meta)}</p>` : '') + share(id);
-    return (upd ? tm(upd.replaceAll('.', '/')) : '') + b.outerHTML.replaceAll('data-src="', 'src="').replaceAll('src="/', 'src="https://www.cmoney.tw/') + share(id); } };
+  async content(id) { const d = await Dp(id), b = q(d, '[itemprop="articleBody"]'); if (!b) throw new Error('找不到內文區塊 articleBody');
+    const info = [q(d, '.coauthor__timeContent--publish')?.textContent.trim(), q(d, '.authorBlock__name, .coauthor__item h1')?.textContent.trim()].filter(Boolean).join(' | '), gated = !!q(b, '.continue-reading-wrapper');
+    qa(b, 'style,script,.badgeprice-container,.continue-reading-wrapper,#info-useful,.aboutStock,.status-msg-wrap').forEach(e => e.remove());
+    qa(b, 'img').forEach(i => { if (!i.getAttribute('src')) i.remove(); });
+    if (!b.textContent.trim() && !b.querySelector('img')) throw new Error('內文是空的');
+    return (info ? tm(info) : '') + b.innerHTML.replaceAll('src="/', 'src="https://www.cmoney.tw/') + (gated ? '<p class="time">此文後半段需登入 CMoney 會員才能閱讀</p>' : '') + share(id); } };
 
 SITES.ytn = { tabs: [['mcd=0117&hcd=03', '放送'], ['mcd=0117&hcd=04', '音樂'], ['mcd=0117&hcd=05', '電影'], ['mcd=0117&hcd=17', '專訪'], ['mcd=0117&hcd=15', '議題'], ['mcd=0117&hcd=20', '焦點'], ['mcd=0117&hcd=18', 'YTN Star News'], ['mcd=0103&hcd=', '社會'], ['mcd=0115&hcd=', '全國'], ['mcd=0101&hcd=', '政治'], ['mcd=0102&hcd=', '經濟'], ['mcd=0104&hcd=', '國際'], ['mcd=0106&hcd=', '文化']], ko: 1,
   url: id => 'https://www.ytn.co.kr/_ln/' + id,
