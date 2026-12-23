@@ -186,7 +186,7 @@ train:_r(5,3,14,14,3)+_p('M5 11h14M8 21l2-4M16 21l-2-4')+_c(9,14,.6)+_c(15,14,.6
 pin:_p('M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z')+_c(12,9.5,2.5),
 map:_p('M9 4 3 6v14l6-2 6 2 6-2V4l-6 2-6-2zM9 4v14M15 6v14'),
 calendar:_r(3,5,18,16)+_p('M3 10h18M8 3v4M16 3v4'),
-check:_p('M5 12.5l4.5 4.5L19 7.5'),plus:_p('M12 5v14M5 12h14'),x:_p('M6 6l12 12M18 6 6 18'),chev:_p('M15 5l-7 7 7 7'),
+check:_p('M5 12.5l4.5 4.5L19 7.5'),circle:_c(12,12,8),plus:_p('M12 5v14M5 12h14'),x:_p('M6 6l12 12M18 6 6 18'),chev:_p('M15 5l-7 7 7 7'),
 sliders:_p('M4 7h10M18 7h2M4 17h2M10 17h10M14 4v6M8 14v6'),
 star:_p('M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'),
 sun:_c(12,12,4)+_p('M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4'),
@@ -275,10 +275,14 @@ const CCY={KR:'KRW',JP:'JPY',TW:'TWD',US:'USD',CN:'CNY',HK:'HKD',TH:'THB',SG:'SG
 const OCRL={JP:'jpn+eng',KR:'kor+eng',TW:'chi_tra+eng',CN:'chi_sim+eng',HK:'chi_tra+eng'};
 const ECV=k=>{const v=CATS[k]||CATS.other;return[v[0],v[1],v[3]]};
 const ECAT=new Proxy({},{get:(_,k)=>typeof k==='string'?ECV(k):undefined,has:(_,k)=>k in CATS,ownKeys:()=>Reflect.ownKeys(CATS),getOwnPropertyDescriptor:(_,k)=>k in CATS?{enumerable:true,configurable:true,value:ECV(k),writable:true}:undefined});
-const DEFCATS=Object.keys(CATS).map(k=>({k,l:CATS[k][0],e:CATS[k][1],g:CATS[k][2],i:CATS[k][3]}));
+const SIXD={breakfast:'eat',lunch:'eat',dinner:'eat',snack:'eat',drink:'drink',coffee:'drink',stay:'stay',transport:'move',shop:'buy',sight:'fun',other:'fun'};
+const SIX=[['eat','吃','utensils'],['drink','喝','drink'],['stay','住','hotel'],['move','行','train'],['buy','買','bag'],['fun','樂','camera']];
+const SIXG={eat:'food',drink:'food',stay:'act',move:'move',buy:'shop',fun:'act'};
+const sixOf=k=>{const v=CATS[k]||CATS.other;return v[4]||SIXD[k]||({food:'eat',shop:'buy',move:'move'}[v[2]])||'fun'};
+const DEFCATS=Object.keys(CATS).map(k=>({k,l:CATS[k][0],e:CATS[k][1],g:CATS[k][2],i:CATS[k][3],s:SIXD[k]}));
 const CATLOCK=['other','transport'];
 const dc=()=>CATS.sight?'sight':'other';
-function applyCats(d){const def=(d.settings.catDef&&d.settings.catDef.length?d.settings.catDef:DEFCATS).filter(c=>c&&c.k&&c.l).slice();CATLOCK.forEach(k=>{if(!def.some(c=>c.k===k))def.push(DEFCATS.find(c=>c.k===k))});Object.keys(CATS).forEach(k=>delete CATS[k]);def.forEach(c=>{CATS[c.k]=[c.l,c.e||'📌',c.g||'act',c.i||'pin']})}
+function applyCats(d){const def=(d.settings.catDef&&d.settings.catDef.length?d.settings.catDef:DEFCATS).filter(c=>c&&c.k&&c.l).slice();CATLOCK.forEach(k=>{if(!def.some(c=>c.k===k))def.push(DEFCATS.find(c=>c.k===k))});Object.keys(CATS).forEach(k=>delete CATS[k]);def.forEach(c=>{CATS[c.k]=[c.l,'',c.g||'act',c.i||'pin',c.s||SIXD[c.k]||({food:'eat',shop:'buy',move:'move'}[c.g])||'fun']})}
 function catFix(d){const has=k=>!!CATS[k],n=Date.now();(d.trips||[]).forEach(T=>{(T.items||[]).forEach(i=>{if(!has(i.cat)){i.cat='other';i.u=n}});(T.exp||[]).forEach(x=>{if(!has(x.cat)){const it=x.item&&(T.items||[]).find(i=>i.id===x.item);let c=x.cat==='food'?(it&&it.cat||'lunch'):x.cat==='act'?'sight':'other';x.cat=has(c)?c:'other';x.u=n}})});(d.wish||[]).forEach(w=>{if(!has(w.cat)){w.cat='other';w.u=n}})}
 const PACK={'證件財物':['護照','簽證／入境文件','機票／電子登機證','信用卡','現金／外幣','國際駕照','旅遊保險'],'衣物':['換洗衣物','內衣褲','襪子','睡衣','外套','鞋子','帽子／墨鏡'],'電子':['手機','充電線','行動電源','轉接頭','耳機','相機／記憶卡','eSIM／網卡'],'盥洗':['牙刷牙膏','洗面乳','保養品','防曬','隱形眼鏡／眼鏡','毛巾'],'藥品':['個人藥品','OK繃','腸胃藥','感冒藥','口罩'],'其他':['雨傘','水壺','環保袋','小包包','旅行枕','塑膠袋']};
 const PACK_X={family:{'家人':['兒童用品','尿布／奶粉','安撫物','家人證件影本']},biz:{'商務':['名片','筆電＋充電器','簡報／文件','收據用夾','正式服裝']},friends:{'朋友':['桌遊／撲克牌','藍牙喇叭','自拍腳架']}};
@@ -404,7 +408,7 @@ const col=c=>c&&c.toLowerCase()===DEFC.toLowerCase()?'var(--primary)':c;
 const hd=(t,back,r='')=>`<header class="hd">${back?`<button class="ib" data-a="back">${ic('chev')}</button>`:`<span class="logo">${LOGO}</span>`}<h1>${t}</h1>${r}</header>`;
 const ibtn=(a,i,id)=>`<button class="ib" data-a="${a}"${id?` data-id="${id}"`:''}>${ic(i)}</button>`;
 const tabOf=sub=>({over:'over',day:'day',exp:'exp',photo:'mem',jour:'mem',list:'list'}[sub]||'more');
-function tabbar(){const tabs=V.trip?[['over','luggage','總覽'],['day','calendar','每日'],['list','star','清單'],['exp','wallet','記帳'],['mem','image','回憶']]:[['home','luggage','行程'],['set','sliders','設定']];const cur0=V.trip?tabOf(V.sub):V.tab;
+function tabbar(){const tabs=V.trip?[['over','luggage','總覽'],['day','calendar','每日'],['list','star','許願'],['exp','wallet','記帳'],['mem','image','回憶']]:[['home','luggage','行程'],['set','sliders','設定']];const cur0=V.trip?tabOf(V.sub):V.tab;
  return`<nav class="tb">${tabs.map(([k,i,l])=>`<button class="${cur0===k?'on':''}" data-a="tab" data-id="${k}"><span>${ic(i,22)}</span>${l}</button>`).join('')}</nav>`}
 function render(){const y=window.scrollY;let h;wishFix();const T=V.trip&&cur();applyTheme();document.body.classList.toggle('dl',S.settings.dragSide==='left');document.documentElement.style.fontSize=({s:14,m:16,l:18,xl:20})[S.settings.fs||'m']+'px';
  if(T){setAcc(T.color);h=vTrip(T)+tabbar()}else{V.trip=null;setAcc(S.settings.brand);h=({home:homePage,set:vSet,help:vHelp}[V.tab]||homePage)()+(V.tab==='help'?'':tabbar())}
@@ -416,8 +420,11 @@ function tripCard(T){return ticket(T)}
 function vHome(){const t=today();const up=S.trips.filter(x=>x.end>=t).sort((a,b)=>a.start.localeCompare(b.start)),past=S.trips.filter(x=>x.end<t).sort((a,b)=>b.start.localeCompare(a.start));
  let h=hd('llmode',0,ibtn('newTrip','plus'))+'<main>';if(S.settings.fbcfg)h+=`<div class="row" style="margin:0 0 6px"><button class="btn s g" data-a="cloudOpen">${ic('cloud',14)} 雲端行程</button></div>`;
  if(!S.trips.length)h+=`<div class="empty"><div style="color:var(--primary)">${ic('plane',56)}</div><p>還沒有行程</p><button class="btn" data-a="newTrip">${ic('plus')} 建立第一個行程</button><p><button class="btn g s" data-a="demo">載入示範行程</button></p></div>`;
- if(up.length)h+='<h3>進行中 / 即將出發</h3>'+up.map(tripCard).join('');
- if(past.length)h+='<h3>歷史行程</h3>'+past.map(T=>tripCard(T)+`<div class="row" style="margin:-4px 0 6px"><button class="btn s g" data-a="copyTrip" data-id="${T.id}">${ic('copy',14)} 從此行程複製新行程</button><button class="btn s g" data-a="editTrip" data-id="${T.id}">${ic('pencil',14)} 編輯</button></div>`).join('');
+ const f=V.tf||'all',on=T=>T.start<=t&&T.end>=t,fu=T=>T.start>t;
+ const grp=[['now','旅行中',S.trips.filter(on)],['soon','待出發',S.trips.filter(fu).sort((a,b)=>a.start.localeCompare(b.start))],['past','已歸來',past]];
+ if(S.trips.length)h+=`<div class="chips" style="margin:0 0 8px">${[['all','全部'],...grp.map(g=>[g[0],g[1]+' '+g[2].length])].map(([k,l])=>`<button class="chip ${f===k?'on':''}" data-a="tf" data-id="${k}">${l}</button>`).join('')}</div>`;
+ grp.forEach(([k,l,L])=>{if(!L.length||(f!=='all'&&f!==k))return;h+=`<h3>${l}</h3>`+L.map(T=>k==='past'?tripCard(T)+`<div class="row" style="margin:-4px 0 6px"><button class="btn s g" data-a="copyTrip" data-id="${T.id}">${ic('copy',14)} 從此行程複製新行程</button><button class="btn s g" data-a="editTrip" data-id="${T.id}">${ic('pencil',14)} 編輯</button></div>`:tripCard(T)).join('')});
+ if(S.trips.length&&f!=='all'&&!grp.find(g=>g[0]===f)[2].length)h+='<div class="empty">這個分類目前沒有行程</div>';
  return h+'</main>'}
 function dayBar(T){const ds=days(T);if(!V.day||!ds.includes(V.day))V.day=ds.includes(today())?today():T.start;const d=V.day,L=legOf(T,d);
  return calStrip(T,ds,d)+`<div class="row" style="padding:0 14px 2px"><b>${fmtD(d)}</b><select class="cs" data-c="dayCity" data-id="${d}">${legs(T).map(l=>`<option value="${l.id}" ${l.id===L.id?'selected':''}>${esc(cityOf(l))}</option>`).join('')}<option value="__new">＋新增城市…</option></select><small data-a="wxDay" data-id="${d}" style="cursor:pointer">${wxU(wxOf(T,d))||'天氣'}</small></div>`}
@@ -478,8 +485,8 @@ function sTodo(T){let h='';for(const p in PHL){const l=T.todos.filter(x=>x.ph===
 const pname=(T,id)=>(T.people.find(p=>p.id===id)||{}).name||'';
 function curSet(T){const s=new Set(legs(T).map(l=>l.cur).filter(Boolean));T.wallet.forEach(w=>s.add(w.cur));T.exp.forEach(x=>{if(x.pay==='cash')s.add(x.cur)});return[...s]}
 function sExp(T){const hc=S.settings.home,L=T.exp.slice();const tot=L.reduce((a,x)=>a+homeOf(x),0);
- const by={};L.forEach(x=>by[x.cat]=(by[x.cat]||0)+homeOf(x));const cashT=L.filter(x=>x.pay==='cash').reduce((a,x)=>a+homeOf(x),0),cardT=L.filter(x=>x.pay!=='cash').reduce((a,x)=>a+homeOf(x),0);
- let h=`<div class="row" style="margin-bottom:10px"><button class="btn" style="flex:1" data-a="expAdd">${ic('plus',16)} 記一筆</button><button class="btn s g" data-a="scan">${ic('receipt',14)} 掃描</button><button class="btn s g" data-a="calc">${ic('calc',14)}</button><button class="btn s g" data-a="expDetail">明細</button><button class="btn s g" data-a="rates">${ic('coins',14)}</button></div><div class="card" data-a="expDetail" style="cursor:pointer"><div class="row"><div><small>總支出（${hc}）</small><div class="big">${fm(tot,hc)}</div></div><span class="sp"></span><div style="text-align:right"><small>${ic('cash',13)} 現金 ${fm(cashT,hc)}</small><br><small>${ic('card',13)} 刷卡 ${fm(cardT,hc)}</small></div></div>${Object.keys(by).map(k=>`<div class="row" style="margin-top:6px"><span style="width:70px">${ic(ECAT[k][2],14)} ${ECAT[k][0]}</span><div class="bar" style="flex:1"><i style="width:${tot?by[k]/tot*100:0}%"></i></div><small style="width:84px;text-align:right">${fm(by[k],hc)}</small></div>`).join('')}${src('fx')}</div>`;
+ const by={};L.forEach(x=>{const k=sixOf(x.cat);by[k]=(by[k]||0)+homeOf(x)});const cashT=L.filter(x=>x.pay==='cash').reduce((a,x)=>a+homeOf(x),0),cardT=L.filter(x=>x.pay!=='cash').reduce((a,x)=>a+homeOf(x),0);
+ let h=`<div class="row" style="margin-bottom:10px"><button class="btn" style="flex:1" data-a="expAdd">${ic('plus',16)} 記一筆</button><button class="btn s g" data-a="scan">${ic('receipt',14)} 掃描</button><button class="btn s g" data-a="calc">${ic('calc',14)}</button><button class="btn s g" data-a="expDetail">明細</button><button class="btn s g" data-a="rates">${ic('coins',14)}</button></div><div class="card" data-a="expDetail" style="cursor:pointer"><div class="row"><div><small>總支出（${hc}）</small><div class="big">${fm(tot,hc)}</div></div><span class="sp"></span><div style="text-align:right"><small>${ic('cash',13)} 現金 ${fm(cashT,hc)}</small><br><small>${ic('card',13)} 刷卡 ${fm(cardT,hc)}</small></div></div>${SIX.filter(z=>by[z[0]]).map(([k,l,i])=>`<div class="row" style="margin-top:6px"><span style="width:70px">${ic(i,14)} ${l}</span><div class="bar" style="flex:1"><i style="width:${tot?by[k]/tot*100:0}%"></i></div><small style="width:84px;text-align:right">${fm(by[k],hc)}</small></div>`).join('')}${src('fx')}</div>`;
  h+=`<div class="card"><div class="row"><b>${ic('wallet',16)} 隨身現金</b><span class="sp"></span><button class="btn s g" data-a="walletAdd">${ic('plus',14)} 增加／換匯</button><button class="btn s g" data-a="walletFix">校正</button></div>${curSet(T).map(c=>{const b=cashBal(T,c);return`<div class="li"><b>${c}</b><span class="t mu">現金餘額（已扣現金支出）</span><b style="color:${b<0?'var(--danger)':'inherit'}">${fm(b,c)}</b></div>`}).join('')||'<small class="mu">按「增加／換匯」記錄帶在身上的現金</small>'}</div>`;
  h+=cardsCard(T);h+=`<div class="card"><div class="row"><b>${ic('split',16)} 分帳</b><small>${T.people.length?T.people.map(p=>esc(p.name)).join('、'):'尚未設定成員'}</small><span class="sp"></span><button class="btn s g" data-a="people">成員</button>${T.people.length>1?`<button class="btn s" data-a="settle">結算</button>`:''}</div></div>`;
  h+=buyCard(T);h+=expCtl(T)+`<div class="card rcpt">${expList(T).map(x=>{const it=x.item&&T.items.find(i=>i.id===x.item);return`<div class="li" data-a="expEdit" data-id="${x.id}"><span style="color:var(--mu)">${ic(ECAT[x.cat][2],20)}</span><div class="t"><div>${esc(x.lb||x.title||ECAT[x.cat][0])}</div><small>${ECAT[x.cat][0]}${x.lb&&it&&it.title!==x.lb?' · '+esc(it.title):''} · ${md(x.date)}${it&&it.t!=null?' '+m2t(it.t):''} · ${ic(x.pay==='cash'?'cash':x.pay==='ic'?'train':'card',12)}${x.payer?` · ${esc(pname(T,x.payer))}付`:''}${x.rc?` · ${ic('receipt',12)}`:''}</small></div><div style="text-align:right"><b>${fm(x.amt,x.cur)}</b>${x.cur!==hc?`<br><small>≈ ${fm(homeOf(x),hc)}</small>`:''}</div></div>`}).join('')||'<div class="empty">還沒有記帳</div>'}</div>`;return h}
@@ -575,10 +582,10 @@ function tripSheet(id,copyFrom){const t=id?S.trips.find(x=>x.id===id):null,cf=co
  sheet(`<h2>${t?'編輯行程':'建立行程'}</h2><label>行程名稱</label><input id="t_name" value="${esc(t?t.name:cf?cf.name+'（複製）':'')}" placeholder="例：關西＋東京 8 日">
 <label>類型</label><div class="seg">${Object.entries(TYPES).map(([k,v])=>`<button type="button" class="${DT===k?'on':''}" data-a="segType" data-id="${k}">${ic(v[2],14)} ${v[0]}</button>`).join('')}</div>
 <div class="row" style="flex-wrap:nowrap"><div style="flex:1;min-width:0"><label>旅程開始日</label><input id="t_s" type="date" value="${st}" data-c="tdate"></div><div style="flex:1;min-width:0"><label>旅程結束日</label><input id="t_e" type="date" value="${en}" data-c="tdate"></div></div>
-<label>城市／國家（日期不必連續，也沒有去程回程的限制）</label><div id="t_legs">${DL.map(legRow).join('')}</div><button type="button" class="btn s g" style="margin-top:8px" data-a="legAdd">${ic('plus',14)} 新增城市</button>${src('geo')}<label>每日所在城市</label><div id="t_days"></div>
+<label>城市／國家（日期不必連續，也沒有去程回程的限制）</label><div id="t_legs">${DL.map(legRow).join('')}</div><button type="button" class="btn s g" style="margin-top:8px" data-a="legAdd">${ic('plus',14)} 新增城市</button>${src('geo')}<label>住宿（依入住日自動決定每晚所在城市，可在下方每日調整）</label><div id="t_stays"></div><button type="button" class="btn s g" style="margin-top:8px" data-a="stayAdd">${ic('plus',14)} 新增住宿</button><label>每日所在城市</label><div id="t_days"></div>
 <label>行程顏色</label><div id="t_pal">${PALETTE.map(c=>`<span class="sw ${c.toLowerCase()===DCOL.toLowerCase()?'on':''}" style="background:${c}" data-a="pickCol" data-id="${c}"></span>`).join('')}<input id="t_col" type="color" value="${DCOL}" data-c="colIn" style="width:50px;display:inline-block"></div>
 ${t?'':`<details ${cf?'open':''}><summary>從過往行程複製 / 從其他行程帶入想去</summary><label>複製自</label><select id="t_cp"><option value="">不複製</option>${S.trips.map(x=>`<option value="${x.id}" ${cf&&cf.id===x.id?'selected':''}>${esc(x.name)}（${x.start}）</option>`).join('')}</select><label class="chk"><input type="checkbox" id="cp_i" checked>行程項目（依出發日平移）</label><label class="chk"><input type="checkbox" id="cp_p" checked>行李清單（重置勾選）</label><label class="chk"><input type="checkbox" id="cp_t" checked>待辦事項（重置勾選）</label>${S.wish.length?'<label>想去清單</label>'+S.wish.map(w=>`<label class="chk"><input type="checkbox" class="wp" value="${w.id}">${esc(w.title)} <small class="mu">${esc((S.trips.find(t=>t.id===w.tid)||{}).name||'')}</small></label>`).join(''):''}</details>`}
-<button class="btn w" data-a="saveTrip" data-id="${id||''}">${t?'儲存':'建立'}</button>${t?`<button class="btn g w" data-a="delTrip" data-id="${t.id}">${ic('trash',16)} 刪除此行程</button>`:''}`);daysHTML()}
+<button class="btn w" data-a="saveTrip" data-id="${id||''}">${t?'儲存':'建立'}</button>${t?`<button class="btn g w" data-a="delTrip" data-id="${t.id}">${ic('trash',16)} 刪除此行程</button>`:''}`);DS=(t&&t.stays||[]).map(x=>({...x}));DMAN=new Set(t&&t.man||[]);daysHTML();staysHTML()}
 A.newTrip=()=>tripSheet();A.editTrip=(el,id)=>tripSheet(id);A.copyTrip=(el,id)=>tripSheet(null,id);
 A.segType=(el,k)=>{DT=k;el.parentNode.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))};
 A.pickCol=(el,c)=>{DCOL=c;$('#t_col').value=c;document.querySelectorAll('#t_pal .sw').forEach(s=>s.classList.toggle('on',s===el))};
@@ -598,7 +605,7 @@ A.saveTrip=async(el,id)=>{readLegs();const name=$('#t_name').value.trim(),st=$('
   if(src){S.wish.filter(w=>w.tid===src.id).forEach(w=>S.wish.push(touch({...w,id:uid(),tid:T.id})));S.buy.filter(b=>b.trip===src.id&&!b.done).forEach(b=>S.buy.push(touch({...b,id:uid(),trip:T.id,exp:null})))}
   if(!T.pack.length)T.pack=defaultPack(T);if(!T.todos.length)T.todos=defaultTodos();
   document.querySelectorAll('.wp:checked').forEach(c=>{const w=S.wish.find(x=>x.id===c.value);if(w){const w2=touch({...w,id:uid(),tid:T.id});S.wish.push(w2);T.items.push(mkItem({wid:w2.id,title:w.title,cat:w.cat,place:w.place,note:w.note}))}});S.trips.push(T)}
- save();closeSheet();V.trip=T.id;V.sub='over';V.day=null;render();scrollTo(0,0)};
+ syncStays(T);save();closeSheet();V.trip=T.id;V.sub='over';V.day=null;render();scrollTo(0,0)};
 A.delTrip=(el,id)=>{id=id||V.trip;if(!confirm('確定刪除此行程？（無法復原）'))return;S.trips=S.trips.filter(t=>t.id!==id);S.wish=S.wish.filter(w=>w.tid!==id);S.buy=S.buy.filter(b=>b.trip!==id);if(V.trip===id)V.trip=null;closeSheet();commit()};
 A.demo=()=>{const s=addD(today(),10),T=mkTrip({name:'首爾＋東京 6 日（示範）',type:'friends',start:s,end:addD(s,5),color:'#8FA68E',legs:[{id:uid(),name:'首爾，南韓',cc:'KR',lat:37.5665,lon:126.978,s,e:addD(s,2),dates:rangeDates(s,addD(s,2)),cur:'KRW'},{id:uid(),name:'東京，日本',cc:'JP',lat:35.6895,lon:139.6917,s:addD(s,3),e:addD(s,5),dates:rangeDates(addD(s,3),addD(s,5)),cur:'JPY'}]});T.pack=defaultPack(T);T.todos=defaultTodos();
  const I=(d,t,dur,title,cat,place)=>T.items.push(mkItem({day:addD(s,d),t:t*60,d:dur,title,cat,place}));
@@ -1134,13 +1141,14 @@ A.ecatPick=(el,k)=>{DE.ecat=k;DE.eu=true;ecRefresh()};
 {const _fc=C.fcat;C.fcat=(el,id,e)=>{_fc(el,id,e);if(DE&&!DE.eu&&!DE.id){DE.ecat=catToEc(el.value);ecRefresh()}}}
 function jScroll(){if(!(V.trip&&V.sub==='jour'))return;const T=cur(),ds=days(T),t=today(),d=ds.includes(t)?t:(t>ds[ds.length-1]?ds[ds.length-1]:ds[0]),el=document.getElementById('jd-'+d);if(el)el.scrollIntoView({block:'start'})}
 {const _tab=A.tab,_sub=A.sub;A.tab=(el,k)=>{const was=V.sub;_tab(el,k);if(V.trip&&k==='mem'&&V.sub==='jour'&&was!=='jour')jScroll()};A.sub=(el,k)=>{const was=V.sub;_sub(el,k);if(k==='jour'&&was!=='jour')jScroll()}}
+const CICON=[['pin','圖釘'],['camera','相機'],['utensils','餐具'],['bowl','碗'],['cake','蛋糕'],['drink','飲料'],['coffee','咖啡'],['bag','購物袋'],['train','火車'],['hotel','飯店'],['sunrise','日出'],['star','星星'],['plane','飛機'],['wallet','錢包']];
 /* ===== round 11 ===== */
 let CATE=null;
-function catCard(){return `<div class="card"><b>類別（行程與花費共用）</b><div class="chips" style="margin-top:8px">${Object.entries(CATS).map(([k,v])=>`<span class="chip">${v[1]} ${esc(v[0])}</span>`).join('')}</div><small class="mu" style="display:block;margin-top:6px">「其他」「交通」固定存在；刪除的類別，過去的紀錄會自動改成「其他」。</small><button class="btn s g" style="margin-top:8px" data-a="catEdit">編輯類別</button></div>`}
-function catCollect(){if(!CATE)return;document.querySelectorAll('#ce_list .cerow').forEach((r,i)=>{const c=CATE[i];if(!c)return;c.e=r.querySelector('.ce_e').value.trim()||'📌';c.l=r.querySelector('.ce_l').value.trim();c.g=r.querySelector('.ce_g').value})}
-function catSheetH(){return `<h2>編輯類別</h2><small class="mu">行程與花費共用這份清單。刪除後，舊紀錄自動轉成「其他」。</small><div id="ce_list">${CATE.map((c,i)=>{const lk=CATLOCK.includes(c.k);return `<div class="row cerow" style="flex-wrap:nowrap;gap:6px;margin-top:8px"><input class="ce_e" value="${esc(c.e)}" style="width:46px;text-align:center;flex:none"><input class="ce_l" value="${esc(c.l)}" style="flex:1;min-width:0"><select class="ce_g" style="width:84px;flex:none" ${c.k==='transport'?'disabled':''}>${[['food','飲食'],['act','活動'],['shop','購物'],['move','交通']].map(([g,l])=>`<option value="${g}" ${g===c.g?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="ib sm" data-a="catMv" data-id="${i}">↑</button>${lk?'<span style="width:30px;flex:none"></span>':`<button type="button" class="ib sm" data-a="catRm" data-id="${i}">${ic('trash',14)}</button>`}</div>`}).join('')}</div><div class="row" style="margin-top:10px"><button class="btn s g" data-a="catAdd">${ic('plus',14)} 新增類別</button><button class="btn s g" data-a="catReset">還原預設</button></div><small class="mu" style="display:block;margin-top:6px">「活動」群組＝一般行程；「飲食」群組的類別會出現餐廳／飲食記錄欄位。</small><button class="btn w" data-a="catSave">儲存</button>`}
-A.catEdit=()=>{CATE=Object.keys(CATS).map(k=>({k,l:CATS[k][0],e:CATS[k][1],g:CATS[k][2],i:CATS[k][3]}));sheet(catSheetH())};
-A.catAdd=()=>{catCollect();CATE.splice(CATE.length-1,0,{k:'c'+uid().slice(0,6),l:'新類別',e:'📌',g:'act',i:'pin'});sheet(catSheetH())};
+function catCard(){return `<div class="card"><b>類別（行程與花費共用）</b><div class="chips" style="margin-top:8px">${Object.entries(CATS).map(([k,v])=>`<span class="chip">${ic(v[3],13)} ${esc(v[0])} <small class="mu">${(SIX.find(z=>z[0]===v[4])||[])[1]||''}</small></span>`).join('')}</div><small class="mu" style="display:block;margin-top:6px">「其他」「交通」固定存在；刪除的類別，過去的紀錄會自動改成「其他」。</small><button class="btn s g" style="margin-top:8px" data-a="catEdit">編輯類別</button></div>`}
+function catCollect(){if(!CATE)return;document.querySelectorAll('#ce_list .cerow').forEach((r,i)=>{const c=CATE[i];if(!c)return;c.i=r.querySelector('.ce_i').value;c.l=r.querySelector('.ce_l').value.trim();if(c.k!=='transport'){c.s=r.querySelector('.ce_g').value;c.g=SIXG[c.s]}})}
+function catSheetH(){return `<h2>編輯類別</h2><small class="mu">行程與花費共用這份清單。刪除後，舊紀錄自動轉成「其他」。</small><div id="ce_list">${CATE.map((c,i)=>{const lk=CATLOCK.includes(c.k);return `<div class="row cerow" style="flex-wrap:nowrap;gap:6px;margin-top:8px"><select class="ce_i" style="width:74px;flex:none">${CICON.map(([n,l])=>`<option value="${n}" ${n===c.i?'selected':''}>${l}</option>`).join('')}</select><input class="ce_l" value="${esc(c.l)}" style="flex:1;min-width:0"><select class="ce_g" style="width:84px;flex:none" ${c.k==='transport'?'disabled':''}>${SIX.map(([g,l])=>`<option value="${g}" ${g===(c.s||SIXD[c.k]||'fun')?'selected':''}>${l}</option>`).join('')}</select><button type="button" class="ib sm" data-a="catMv" data-id="${i}">↑</button>${lk?'<span style="width:30px;flex:none"></span>':`<button type="button" class="ib sm" data-a="catRm" data-id="${i}">${ic('trash',14)}</button>`}</div>`}).join('')}</div><div class="row" style="margin-top:10px"><button class="btn s g" data-a="catAdd">${ic('plus',14)} 新增類別</button><button class="btn s g" data-a="catReset">還原預設</button></div><small class="mu" style="display:block;margin-top:6px">每個類別歸入 吃／喝／住／行／買／樂 其中一類，總支出統計依這六類。吃、喝會出現餐廳／飲食記錄欄位。</small><button class="btn w" data-a="catSave">儲存</button>`}
+A.catEdit=()=>{CATE=Object.keys(CATS).map(k=>({k,l:CATS[k][0],e:'',g:CATS[k][2],i:CATS[k][3],s:CATS[k][4]}));sheet(catSheetH())};
+A.catAdd=()=>{catCollect();CATE.splice(CATE.length-1,0,{k:'c'+uid().slice(0,6),l:'新類別',e:'',g:'act',i:'pin',s:'fun'});sheet(catSheetH())};
 A.catRm=(el,i)=>{catCollect();CATE.splice(+i,1);sheet(catSheetH())};
 A.catMv=(el,i)=>{catCollect();i=+i;if(i>0){const t=CATE[i];CATE[i]=CATE[i-1];CATE[i-1]=t}sheet(catSheetH())};
 A.catReset=()=>{if(!confirm('還原成預設類別？自訂類別的舊紀錄會轉成「其他」。'))return;CATE=DEFCATS.map(c=>({...c}));sheet(catSheetH())};
@@ -1151,7 +1159,7 @@ I.elb=()=>{const t=$('#f_title');if(t)t.placeholder=$('#e_lb').value.trim()||'�
 I.ftl=()=>{const e=$('#e_lb');if(e)e.placeholder=$('#f_title').value.trim()||'留空＝同行程名稱'};
 
 function remBanner(t,b){let d=document.getElementById('remb');if(!d){d=document.createElement('div');d.id='remb';d.style.cssText='position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top,0px) + 10px);z-index:99999;background:var(--primary);color:#3b3426;border-radius:14px;padding:12px 14px;box-shadow:0 8px 24px rgba(0,0,0,.25);display:flex;gap:10px;align-items:center';document.body.appendChild(d)}
- d.innerHTML=`<div style="flex:1;min-width:0"><b>⏰ ${esc(t)}</b><div style="font-size:13px">${esc(b)}</div></div><button class="btn s" style="background:#fff;color:#3b3426" onclick="this.parentNode.remove()">知道了</button>`}
+ d.innerHTML=`<div style="flex:1;min-width:0"><b>${ic('bell',15)} ${esc(t)}</b><div style="font-size:13px">${esc(b)}</div></div><button class="btn s" style="background:#fff;color:#3b3426" onclick="this.parentNode.remove()">知道了</button>`}
 A.remTest=()=>{notify('提醒測試','如果看到這個，App 開啟時的提醒就正常運作')};
 
 C.remPerm=el=>{if(+el.value&&'Notification' in window&&Notification.permission==='default')Notification.requestPermission().catch(()=>{})};
@@ -1183,7 +1191,7 @@ function sList(T){const m=V.lm==='eat'||V.lm==='buy'?V.lm:'go';
 function sWishK(T,kind){const all=S.wish.filter(w=>w.tid===T.id&&kindOf(w)===kind),cf=V['c_'+kind]||'',tf=V['t_'+kind]||'',L=all.filter(w=>(!cf||w.cat===cf)&&(!tf||(w.tags||[]).includes(tf)));
  const cats=[...new Set(all.map(w=>w.cat))],tags=[...new Set(all.flatMap(w=>w.tags||[]))];
  return `<div class="row" style="margin-bottom:8px;flex-wrap:nowrap"><small class="mu" style="flex:1">屬於「${esc(T.name)}」；排入後與每日行程同步。${kind==='eat'?'吃過的紀錄在首頁「美食足跡」。':''}</small>${all.length?`<button class="btn s g" data-a="listCopy" data-id="wish">複製整份</button>`:''}<button class="btn s" data-a="wishAdd">${ic('plus',14)} 新增</button></div>`+
- (cats.length>1?`<div class="chips" style="margin:0 0 8px"><button class="chip ${!cf?'on':''}" data-a="catF" data-id="${kind}" data-t="">全部類別</button>${cats.map(k=>`<button class="chip ${cf===k?'on':''}" data-a="catF" data-id="${kind}" data-t="${k}">${CATS[k][1]} ${esc(CATS[k][0])}</button>`).join('')}</div>`:'')+tagRow(kind,tags)+
+ (cats.length>1?`<div class="chips" style="margin:0 0 8px"><button class="chip ${!cf?'on':''}" data-a="catF" data-id="${kind}" data-t="">全部類別</button>${cats.map(k=>`<button class="chip ${cf===k?'on':''}" data-a="catF" data-id="${kind}" data-t="${k}">${ic(CATS[k][3],13)} ${esc(CATS[k][0])}</button>`).join('')}</div>`:'')+tagRow(kind,tags)+
  (L.map(w=>{const it=T.items.find(i=>i.wid===w.id),ate=it&&kind==='eat'&&eaten(it);return`<div class="card wtag"><div class="row" style="flex-wrap:nowrap"><span style="color:var(--primary)">${ci(w.cat,22)}</span><div style="flex:1;min-width:0" data-a="wishEdit" data-id="${w.id}"><b>${esc(w.title)}</b> <small class="mu">${esc(CATS[w.cat][0])}</small><div class="sm">${esc(w.place||'')}${w.dest?` · ${esc(w.dest)}`:''}</div>${w.tags&&w.tags.length?`<div style="margin-top:4px">${pills(w.tags)}</div>`:''}${it?`<small>${ic('check',12)} ${ate?'已吃過':'已排入'}${it.day?' '+md(it.day):'（未排程）'}</small>`:''}</div><div style="display:flex;flex-direction:column;gap:6px">${it?'':`<button class="btn s" data-a="wishPut" data-id="${w.id}" data-t="${T.id}">排入</button>`}<button class="btn s g" data-a="wishCopy" data-id="${w.id}">複製</button></div></div></div>`}).join('')||`<div class="empty">${all.length?'沒有符合篩選的項目':kind==='eat'?'還沒有想吃的<br>看到想吃的店先記下來':'這個行程還沒有想去的地方<br>想到就先記下來，也能從其他行程複製'}</div>`)}
 A.catF=(el,k)=>{V['c_'+k]=el.dataset.t||'';render()};
 
@@ -1191,6 +1199,69 @@ A.catF=(el,k)=>{V['c_'+k]=el.dataset.t||'';render()};
 A.back=()=>{if(V.trip&&V.sub!=='over'){V.sub=({pack:'more',todo:'more',share:'more'})[V.sub]||'over';render();scrollTo(0,0);return}V.ctx=V.trip;V.trip=null;render();scrollTo(0,0)};
 {let ld=0;const dep=()=>V.trip?(V.sub==='over'?1:2):0;const _r=render;render=function(){_r.apply(this,arguments);const d=dep();if(d>ld)try{history.pushState({d},'')}catch(e){}ld=d};
  window.addEventListener('popstate',()=>{if(dep()>0){A.back()}})}
+
+/* ---- 行程列表篩選 ---- */
+A.tf=(el,k)=>{V.tf=k;render()};
+
+/* ---- 住宿：決定每晚所在城市＋記帳 ---- */
+let DS=[],DMAN=new Set();
+const stayRow=(s,i)=>`<div class="card" data-st="${i}" style="margin:6px 0"><div class="row" style="flex-wrap:nowrap"><input class="st_n" value="${esc(s.name||'')}" placeholder="住宿名稱，例：京都駅前飯店" style="flex:1;min-width:0"><button type="button" class="ib sm" data-a="stayDel" data-id="${i}">${ic('trash',14)}</button></div><div class="row" style="flex-wrap:nowrap;gap:6px"><div style="flex:1;min-width:0"><small>所在城市</small><select class="st_l" data-c="stayChg">${legOpt(s.leg)}</select></div></div><div class="row" style="flex-wrap:nowrap;gap:6px"><div style="flex:1;min-width:0"><small>入住</small><input class="st_i" type="date" value="${s.in||''}" data-c="stayChg"></div><div style="flex:1;min-width:0"><small>退房</small><input class="st_o" type="date" value="${s.out||''}" data-c="stayChg"></div></div><div class="row" style="flex-wrap:nowrap;gap:6px"><div style="flex:1;min-width:0"><small>住宿總費用（會記入帳目）</small><input class="st_a" inputmode="decimal" value="${esc(s.amt||'')}" placeholder="可留空"></div><div style="width:96px"><small>幣別</small><select class="st_c">${CURS.map(c=>`<option ${c===(s.cur||S.settings.home)?'selected':''}>${c}</option>`).join('')}</select></div></div></div>`;
+function staysHTML(){const b=$('#t_stays');if(b)b.innerHTML=DS.map(stayRow).join('')||'<small class="mu">還沒有住宿。新增後，每晚所在城市會依住宿自動帶入。</small>'}
+function readStays(){document.querySelectorAll('#t_stays [data-st]').forEach((r,i)=>{const s=DS[i];if(!s)return;s.name=r.querySelector('.st_n').value.trim();s.leg=r.querySelector('.st_l').value;s.in=r.querySelector('.st_i').value;s.out=r.querySelector('.st_o').value;s.amt=r.querySelector('.st_a').value.trim();s.cur=r.querySelector('.st_c').value})}
+function applyStays(){const a=$('#t_s').value,b=$('#t_e').value;if(!a||!b||b<a)return;const ds=rangeDates(a,b);DS.forEach(s=>{if(!s.leg||!s.in||!s.out||s.out<=s.in)return;const l=DL.find(x=>x.id===s.leg);if(!l)return;rangeDates(s.in,addD(s.out,-1)).forEach(d=>{if(!ds.includes(d)||DMAN.has(d))return;DL.forEach(x=>x.dates=(x.dates||[]).filter(y=>y!==d));l.dates=[...(l.dates||[]),d].sort()})})}
+A.stayAdd=()=>{readLegs();readStays();const last=DS[DS.length-1],a=$('#t_s').value;DS.push({id:uid(),name:'',leg:(last&&last.leg)||(DL[0]&&DL[0].id)||'',in:last&&last.out||a,out:last&&last.out?addD(last.out,1):addD(a,1),amt:'',cur:(DL[0]&&DL[0].cur)||S.settings.home});staysHTML();applyStays();legsHTML()};
+A.stayDel=(el,i)=>{readStays();DS.splice(+i,1);staysHTML()};
+C.stayChg=()=>{readLegs();readStays();applyStays();legsHTML()};
+{const _d=C.dayLeg;C.dayLeg=(el,d)=>{DMAN.add(d);_d(el,d);readStays();staysHTML()};const _b=A.legBatch;A.legBatch=()=>{const s=$('#bq_s').value,e=$('#bq_e').value;if(s&&e&&e>=s)rangeDates(s,e).forEach(d=>DMAN.add(d));_b()}}
+{const _l=legsHTML;}
+function syncStays(T){readStays();const out=[];DS.filter(s=>s.name||s.amt).forEach(s=>{if(!s.name)s.name='住宿';let it=s.item&&T.items.find(i=>i.id===s.item);const dd=s.in&&rangeDates(T.start,T.end).includes(s.in)?s.in:null;
+ if(!it){it=mkItem({cat:'stay',title:s.name,place:s.name,day:dd,t:null,d:60});T.items.push(it);s.item=it.id}else{Object.assign(it,{title:s.name,place:s.name,day:dd,cat:'stay'})}touch(it);
+ const a=parseFloat(s.amt);let x=s.exp&&T.exp.find(e=>e.id===s.exp);
+ if(a>0){const hc=S.settings.home,c=s.cur||hc,rate=c===hc?1:toHome(1,c);if(!x){x={id:uid()};T.exp.push(x);s.exp=x.id}
+  Object.assign(x,{amt:a,cur:c,home:rate==null?null:a*rate,hc,rate:rate||null,rs:c===hc?'same':'live',title:s.name,lb:s.name,cat:'stay',date:dd||T.start,item:it.id,pay:x.pay||'card',payer:x.payer||null,split:x.split||null});if(!it.eid)it.eid=x.id;touch(x)}
+ else if(x){T.exp=T.exp.filter(e=>e.id!==x.id);s.exp=null;it.eid=null}
+ out.push({id:s.id,name:s.name,leg:s.leg,in:s.in,out:s.out,amt:s.amt,cur:s.cur,item:s.item,exp:s.exp})});
+ T.stays=out;T.man=[...DMAN];touch(T)}
+
+/* ---- 想買：買到了 → 新記一筆／對應行程項目 ---- */
+let BD=null;
+function buyPick(id,day){const b=S.buy.find(x=>x.id===id),T=tripOf(b.trip)||(V.ctx&&tripOf(V.ctx))||S.trips.find(t=>t.start<=today()&&t.end>=today());
+ if(!T){b.done=true;touch(b);commit();return toast('已標示為已買（沒有行程可記帳）')}BD={id,tid:T.id};const ds=days(T);day=day&&ds.includes(day)?day:(ds.includes(today())?today():T.start);BD.day=day;
+ const its=T.items.filter(i=>i.day===day).sort((a,b)=>tk(a)-tk(b));
+ sheet(`<h2>買到了：${esc(b.title)}</h2><button class="btn w" data-a="buyNew">${ic('plus',16)} 新記一筆（同時新增行程項目）</button><label style="margin-top:12px">或對應到已有的行程項目</label><select data-c="buyDay">${ds.map(d=>`<option value="${d}" ${d===day?'selected':''}>${md(d)}</option>`).join('')}</select>${its.map(i=>`<div class="li" data-a="buyAttach" data-id="${i.id}"><span style="color:var(--mu)">${ci(i,16)}</span><span class="t">${i.t!=null?m2t(i.t)+' ':''}${esc(i.title)}</span>${ic('plus',14)}</div>`).join('')||'<small class="mu">這一天沒有行程項目</small>'}<button class="btn g w" style="margin-top:10px" data-a="buyOnly" data-id="${id}">只標示已買（不記帳）</button>`)}
+A.buyDone=(el,id)=>buyPick(id);
+C.buyDay=el=>buyPick(BD.id,el.value);
+const buyPre=b=>({amt:b.est||'',cur:b.cur||S.settings.home,lb:b.title});
+A.buyNew=()=>{const b=S.buy.find(x=>x.id===BD.id),T=tripOf(BD.tid);V.trip=T.id;V.ctx=T.id;V.sub='exp';V.buyDone=b.id;closeSheet();render();itemSheet(null,{sec:'exp',xid:'__new',title:b.title,cat:CATS.shop?'shop':'other',day:BD.day,t:null,x:buyPre(b)})};
+A.buyAttach=(el,iid)=>{const b=S.buy.find(x=>x.id===BD.id),T=tripOf(BD.tid);V.trip=T.id;V.ctx=T.id;V.sub='day';V.day=BD.day;V.buyDone=b.id;closeSheet();render();itemSheet(iid,{sec:'exp',xid:'__new',x:buyPre(b)})};
+
+/* ---- 足跡：吃喝住行買樂 ---- */
+function vFood(T0){const sel=V.fs||'all',rows=[];S.trips.forEach(T=>T.items.forEach(i=>{if(eaten(i)&&i.day)rows.push({T,i,s:sixOf(i.cat)})}));
+ const cnt=k=>rows.filter(r=>k==='all'||r.s===k).length,L=rows.filter(r=>sel==='all'||r.s===sel).sort((a,b)=>(b.i.day||'').localeCompare(a.i.day||'')||(b.i.t||0)-(a.i.t||0));
+ const rated=rows.filter(r=>r.i.eat&&r.i.eat.rating),avg=rated.length?(rated.reduce((a,r)=>a+r.i.eat.rating,0)/rated.length).toFixed(1):'-';
+ return hd('足跡',0)+`<main><div class="card"><div class="row" style="justify-content:space-between">${SIX.map(([k,l,i])=>`<div style="text-align:center;flex:1" data-a="fs" data-id="${k}"><div style="color:${sel===k?'var(--primary)':'var(--mu)'}">${ic(i,20)}</div><b>${cnt(k)}</b><div class="sm">${l}</div></div>`).join('')}</div></div><div class="chips"><button class="chip ${sel==='all'?'on':''}" data-a="fs" data-id="all">全部 ${cnt('all')}</button>${rated.length?`<small class="mu" style="align-self:center">餐飲平均評分 ${avg}</small>`:''}</div>`+
+ L.map(({T,i})=>{const e=i.eat||{};return`<div class="card"><div class="row" style="flex-wrap:nowrap"><span style="color:var(--primary)">${ci(i,22)}</span><div style="flex:1;min-width:0" data-a="gotoItem" data-id="${i.id}" data-t="${T.id}"><b>${esc(i.title)}</b><div class="sm">${esc(T.name)} · ${md(i.day)}${i.place&&i.place!==i.title?' · '+esc(i.place):''}</div>${e.dishes?`<div class="sm">${esc(e.dishes)}</div>`:''}${e.rating?`<span style="color:var(--primary)">${'★'.repeat(e.rating)}</span>`:''}${e.g&&e.g.rating?` <small>Google ${e.g.rating}</small>`:''}</div>${isFood(i.cat)?`<button class="btn s g" data-a="eatToggle" data-id="${i.id}" data-t="${T.id}">移回未去</button>`:''}</div></div>`}).join('')+(L.length?'':'<div class="empty">走過、吃過、住過的行程項目會自動留在這裡<br>時間過了的項目會自動算數</div>')+'</main>'}
+A.fs=(el,k)=>{V.fs=k;render()};
+{const _h=homePage;homePage=function(){return _h().replace('美食足跡','足跡')}}
+
+/* ---- 一日遊：存去程後自動生成回程 ---- */
+{const _s=A.saveItem;A.saveItem=function(){let T=cur(),before=new Set((T?T.items:[]).map(i=>i.id));const r=_s.apply(this,arguments);
+ try{T=cur();if(!T)return r;let add=0;T.items.filter(i=>!before.has(i.id)&&i.tr&&i.day&&i.tr.from&&i.tr.to).forEach(i=>{const L=legOf(T,i.day);if(!L||!rtEff(T,L))return;const B=baseOf(T,i.day);if(!B||B.id===L.id)return;
+  if(i.tr.from!==cityOf(B)||i.tr.to!==cityOf(L))return;if(T.items.some(x=>x.day===i.day&&x.tr&&x.tr.from===i.tr.to&&x.tr.to===i.tr.from))return;
+  const tr={mode:i.tr.mode,no:'',from:i.tr.to,to:i.tr.from,arr:''};T.items.push(touch(mkItem({cat:'transport',day:i.day,t:null,d:60,title:`${TRM[tr.mode][0]} ${tr.from}→${tr.to}`,place:tr.from,tr})));add++});
+  if(add){touch(T);commit();toast('已自動新增回程（時間未定，可再修改）')}}catch(e){console.error(e)}return r}}
+
+/* ---- 許願：批次刪除 ---- */
+{const _l=sList;sList=function(T){const on=!!V.bs;let h=_l(T);const m=V.lm==='eat'||V.lm==='buy'?V.lm:'go',sel=V.bsel||(V.bsel=new Set());
+ if(on){h=h.replace(/data-a="(wishEdit|buyEdit)"( data-id="([^"]+)")/g,(a,b,c,id)=>`data-a="bsTog"${c}`).replace(/(data-a="bsTog" data-id="([^"]+)">)/g,(a,b,id)=>`${b}<span style="color:var(--primary)">${ic(sel.has(id)?'check':'circle',16)}</span> `);h=h.replace(/<button class="btn s[^"]*" data-a="(wishPut|wishCopy|buyDone|buyCopy|listCopy)"[^>]*>[^<]*<\/button>/g,'')}
+ const bar=on?`<div class="row" style="margin-bottom:8px;gap:6px"><button class="btn s g" data-a="bsAll" data-id="${m}">全選</button><button class="btn s" style="background:var(--danger);color:#fff" data-a="bsDel" data-id="${m}">${ic('trash',14)} 刪除所選 (${sel.size})</button><span class="sp"></span><button class="btn s g" data-a="bsMode">完成</button></div>`:`<div class="row" style="margin-bottom:6px"><span class="sp"></span><button class="btn s g" data-a="bsMode">${ic('check',14)} 選取</button></div>`;
+ return bar+h}}
+A.bsMode=()=>{V.bs=!V.bs;V.bsel=new Set();render()};
+A.bsTog=(el,id)=>{const s=V.bsel||(V.bsel=new Set());s.has(id)?s.delete(id):s.add(id);render()};
+const bsVisible=(T,m)=>m==='buy'?S.buy.filter(b=>b.trip===T.id).filter(b=>{const f=V.bf||'todo',tg=V.t_buy||'';return (f==='all'||(f==='done')===!!b.done)&&(!tg||(b.tags||[]).includes(tg))}).map(b=>b.id):S.wish.filter(w=>w.tid===T.id&&kindOf(w)===m).filter(w=>(!V['c_'+m]||w.cat===V['c_'+m])&&(!V['t_'+m]||(w.tags||[]).includes(V['t_'+m]))).map(w=>w.id);
+A.bsAll=(el,m)=>{const T=cur(),ids=bsVisible(T,m),s=V.bsel||(V.bsel=new Set());const all=ids.every(i=>s.has(i));ids.forEach(i=>all?s.delete(i):s.add(i));render()};
+A.bsDel=(el,m)=>{const s=V.bsel;if(!s||!s.size)return toast('請先選取項目');if(!confirm(`刪除所選 ${s.size} 項？（已排入行程的項目會保留在行程中）`))return;
+ if(m==='buy')S.buy=S.buy.filter(b=>!s.has(b.id));else{S.wish=S.wish.filter(w=>!s.has(w.id));S.trips.forEach(T=>T.items.forEach(i=>{if(s.has(i.wid))i.wid=null}))}V.bsel=new Set();V.bs=false;commit();toast('已刪除')};
 /* ===== Firebase (Auth + Firestore) : optional cloud sync / co-editing ===== */
 const FBV='13.4.0',ENT=['items','pack','todos','exp','flights','wallet','people'];
 const CL={app:null,auth:null,db:null,user:null,fs:null,fa:null,applying:false,pm:{},unsubs:{},timer:null,err:0,busy:null};
