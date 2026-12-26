@@ -458,7 +458,7 @@ function sOver(T){const t=today(),ds=days(T),left=diffD(t,T.start),wx=wxs[T.id],
  h+=`<h3>探索（Beta 連結版）</h3><div class="chips"><button class="chip" data-a="labs" data-id="flight">${ic('plane',14)} 機票比價</button><button class="chip" data-a="labs" data-id="hotel">${ic('hotel',14)} 住宿比價</button><button class="chip" data-a="labs" data-id="transit">${ic('train',14)} 交通查詢</button><button class="chip" data-a="labs" data-id="ai">${ic('sparkles',14)} 問問 AI</button></div>`;return h}
 
 const actM=k=>t2m(k?(S.settings.actE||'22:00'):(S.settings.actS||'08:00'));
-const ordReset=(T,d)=>T.items.forEach(i=>{if(i.day===d&&typeof i.o==='number'){delete i.o;touch(i)}});
+const ordReset=(T,d)=>{const day=T.items.filter(i=>i.day===d);if(!day.some(i=>typeof i.o==='number'))return;const L=dayItems(T,d),tm=L.filter(i=>i.t!=null).sort((a,b)=>a.t-b.t);let k=0;L.map(i=>i.t!=null?tm[k++]:i).forEach((i,j)=>{if(i.o!==j){i.o=j;touch(i)}})};
 function timeline(T,d){const its=T.items.filter(i=>i.day===d&&i.t!=null).sort((a,b)=>a.t-b.t);const H=56;
  let s0=Math.floor(Math.min(actM(0),...its.map(i=>i.t))/60)*60,e0=Math.ceil(Math.max(actM(1),...its.map(i=>i.t+i.d))/60)*60;const hh=(e0-s0)/60*H;
  const lanes=[],ln=new Map();its.forEach(i=>{let k=0;while(lanes[k]!==undefined&&lanes[k]>i.t)k++;lanes[k]=i.t+i.d;ln.set(i.id,k)});const nl=Math.max(1,lanes.length);
@@ -935,8 +935,9 @@ function itemSheet(id,pre){pre=pre||{};const T=cur(),ds=days(T),it=id?T.items.fi
  const jt=o.jt!==undefined?o.jt:o.note,photos=it?T.photos.filter(p=>p.item===it.id):[];
  sheet(`<h2>${it?'編輯項目':'新增項目'}</h2>${(!it&&pre.sec==='exp'&&!pre.xid)?attBox(T,o.day||dflt):''}<nav class="secnav">${[['plan','行程'],['place','預訂'],['exp','記帳'],['photo','照片'],['att','附件']].map(([k,l])=>`<button type="button" data-a="secGo" data-id="${k}">${l}</button>`).join('')}</nav>
 <section class="sec" id="sc_plan"><h3>行程</h3><label>地點</label><div class="row" style="flex-wrap:nowrap"><input id="f_place" value="${esc(o.place)}" style="flex:1;min-width:0" placeholder="輸入店名後按搜尋"><button class="btn s" data-a="psGo">${ic('search',14)}</button><button class="btn s g" data-a="mapItem">${ic('map',14)}</button><button class="btn s g" data-a="howTog">${ic('route',14)}</button></div>
-<div id="f_how" class="card" style="display:none"><label>起點（留空＝目前位置，預設帶入前一個行程）</label><input id="f_org" placeholder="起點"><label>交通方式</label><select id="f_mode"><option value="transit">大眾運輸</option><option value="walking">步行</option><option value="driving">開車</option></select><button class="btn s" style="margin-top:8px" data-a="howGo">${ic('route',14)} 在 Google 地圖開啟到達方法</button><label>車資（可查詢或手動輸入）</label><div class="row"><input id="f_fare" inputmode="decimal" placeholder="例：210" style="flex:1"><button type="button" class="btn s g" data-a="howFare">查詢車資</button></div><small id="f_fn" class="mu"></small><button type="button" class="btn s g" style="margin-top:8px" data-a="howFareUse">帶入記帳區（可扣票卡餘額）</button><small class="mu" style="display:block;margin-top:6px">韓國的 Google 大眾運輸資料有限，可改用上方 Naver 地圖鈕。</small></div>
+<div id="f_how" class="card" style="display:none"><label>起點（留空＝目前位置，預設帶入前一個行程）</label><input id="f_org" placeholder="起點"><label>交通方式</label><select id="f_mode"><option value="transit">大眾運輸</option><option value="walking">步行</option><option value="driving">開車</option></select><button class="btn s" style="margin-top:8px" data-a="howGo">${ic('route',14)} 在 ${mapName(T,o.day||dflt)} 開啟到達方法</button><label>車資（可查詢或手動輸入）</label><div class="row"><input id="f_fare" inputmode="decimal" placeholder="例：210" style="flex:1"><button type="button" class="btn s g" data-a="howFare">查詢車資</button></div><small id="f_fn" class="mu"></small><button type="button" class="btn s g" style="margin-top:8px" data-a="howFareUse">帶入記帳區（可扣票卡餘額）</button><small class="mu" style="display:block;margin-top:6px">韓國的 Google 大眾運輸資料有限，可改用上方 Naver 地圖鈕。</small></div>
 <div id="f_ps"></div><div id="f_biz">${bizHTML(DI.biz,o.day)}</div>
+<label>電話（貼上時自動去掉 -）</label><div class="row" style="flex-wrap:nowrap"><input id="f_tel" inputmode="tel" value="${esc(o.tel||'')}" style="flex:1;min-width:0" placeholder="例：021234567"><button type="button" class="btn s g" data-a="telPaste">貼上</button><button type="button" class="btn s g" data-a="telMap" title="用電話在地圖查詢">${ic('map',14)}</button></div>
 <label>名稱</label><input id="f_title" data-i="ftl" value="${esc(o.title)}" placeholder="例：一蘭拉麵">
 <label>類別</label><select id="f_cat" data-c="fcat">${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${k===o.cat?'selected':''}>${v[0]}</option>`).join('')}</select>${trBlock(T,o,pre)}
 <div class="row"><div style="flex:2"><label>日期</label><select id="f_day" data-c="fday"><option value="">未排程（之後再補）</option>${ds.map((d,i)=>`<option value="${d}" ${d===o.day?'selected':''}>D${i+1} ${fmtD(d)}</option>`).join('')}</select></div><div style="flex:1"><label>時間</label><input id="f_time" type="time" step="900" value="${tm(o)}"></div><div style="flex:1"><label>分鐘</label><input id="f_dur" type="number" min="15" step="15" value="${o.d}"></div></div>
@@ -1342,7 +1343,7 @@ const IOS=/iPhone|iPad|iPod/.test(navigator.userAgent)||(navigator.platform==='M
 function gmScheme(u){try{const x=new URL(u);if(!/google\.[a-z.]+$/.test(x.hostname)||!x.pathname.startsWith('/maps'))return null;const q=x.searchParams;
  if(x.pathname.startsWith('/maps/dir')){const m={transit:'transit',driving:'driving',walking:'walking',bicycling:'bicycling'}[q.get('travelmode')||'transit']||'transit';return `comgooglemaps://?${q.get('origin')?'saddr='+encodeURIComponent(q.get('origin'))+'&':''}daddr=${encodeURIComponent(q.get('destination')||'')}&directionsmode=${m}`}
  if(x.pathname.startsWith('/maps/search')||x.pathname==='/maps')return `comgooglemaps://?q=${encodeURIComponent(q.get('query')||q.get('q')||'')}`}catch(e){}return null}
-{const _o=window.open.bind(window);window.open=function(u,t,f){const sc=IOS&&typeof u==='string'&&gmScheme(u);if(!sc)return _o(u,t,f);let left=false;const h=()=>{if(document.hidden)left=true};document.addEventListener('visibilitychange',h);location.href=sc;setTimeout(()=>{document.removeEventListener('visibilitychange',h);if(!left&&!document.hidden)_o(u,'_blank')},1500);return null}}
+{const _o=window.open.bind(window);window.open=function(u,t,f){const sc=IOS&&typeof u==='string'&&(gmScheme(u)||nvScheme(u));if(!sc)return _o(u,t,f);let left=false;const h=()=>{if(document.hidden)left=true};document.addEventListener('visibilitychange',h);location.href=sc;setTimeout(()=>{document.removeEventListener('visibilitychange',h);if(!left&&!document.hidden)_o(u,'_blank')},1500);return null}}
 
 /* ---- 建立行程：班機＋每日城市（可就地新增） ---- */
 let DF=[];
@@ -1437,7 +1438,7 @@ function mapAdd(t){const m=parseMapShare(t);if(!m.name)return toast('沒有讀�
  sheet(`<h2>加入地點</h2><div class="card"><b>${esc(m.name)}</b>${m.addr?`<div class="sm">${esc(m.addr)}</div>`:''}</div><div class="sm" style="margin:8px 0 4px">加到行程</div>${ts.map(T=>`<button class="btn g w" style="margin-bottom:6px" data-a="mapTo" data-id="${T.id}">${ic('calendar',14)} ${esc(T.name)}（${md(T.start)}–${md(T.end)}）</button>`).join('')||'<small class="mu">還沒有行程</small>'}<button class="btn g w" data-a="mapWish">${ic('star',14)} 存進許願清單</button>`)}
 A.mapTo=(el,id)=>{const m=MAPP,T=S.trips.find(x=>x.id===id);if(!m||!T)return;const td=today(),dd=td>=T.start&&td<=T.end?td:T.start;closeSheet();V.tab='home';V.trip=id;V.sub='day';V.day=dd;render();
  setTimeout(()=>itemSheet(null,{day:dd,t:null,title:m.name,place:m.name,biz:m.addr||m.lat!=null?{name:m.name,addr:m.addr||'',lat:m.lat,lon:m.lon}:undefined,sec:'plan'}),60)};
-A.mapWish=()=>{const m=MAPP;if(!m)return;S.wish.push(touch({id:uid(),tid:null,title:m.name,cat:'',place:m.name,dest:'',note:m.addr||'',tags:[]}));save();closeSheet();render();toast('已加入許願清單')};
+A.mapWish=()=>{const m=MAPP;if(!m)return;const td0=today(),ts0=S.trips.slice().sort((a,b)=>{const r=x=>x.start<=td0&&td0<=x.end?0:x.end<td0?2:1;return r(a)-r(b)||a.start.localeCompare(b.start)});if(!ts0.length)return toast('請先建立行程');S.wish.push(touch({id:uid(),tid:ts0[0].id,title:m.name,cat:'',place:m.name,dest:'',note:m.addr||'',tags:[]}));save();closeSheet();render();toast('已加入「'+ts0[0].name+'」的許願清單')};
 A.mapPaste=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}if(!t){t=prompt('貼上 Google Maps 的分享內容或連結')||''}if(t)mapAdd(t)};
 {const _h=handleHash;handleHash=async function(){const sp=new URLSearchParams(location.search),a=sp.get('add');if(a){history.replaceState(null,'',location.pathname+location.hash);setTimeout(()=>mapAdd(a),300)}
  const hp=new URLSearchParams(location.hash.slice(1)).get('add');if(hp){const h=hp;history.replaceState(null,'',location.pathname+location.search);setTimeout(()=>mapAdd(h),300);return}return _h.apply(this,arguments)};
@@ -1475,10 +1476,11 @@ C.aiTrip=el=>{const T=S.trips.find(x=>x.id===el.value);if(T)$('#ai_q').value=tri
 const looksMap=t=>/naver\.me|map\.naver\.com|maps\.app\.goo\.gl|goo\.gl\/maps|google\.[a-z.]+\/maps|kko\.to|map\.kakao\.com/i.test(t)||/^\s*[\[［【]\s*(NAVER|네이버)/i.test(t);
 A.addItem=async()=>{const T=cur(),pre={day:V.day,t:nextT(T,V.day),sec:'plan'};let txt='';try{txt=await navigator.clipboard.readText()}catch(e){}
  let last='';try{last=localStorage.getItem('llmode_clip')||''}catch(e){}
+ if(txt&&txt!==last&&/^\s*\+?[\d\-\s()]{7,20}\s*$/.test(txt)){const tel=telDigits(txt);CLIPP={tel,pre,txt};return sheet(`<h2>從剪貼簿新增？</h2><div class="card"><b>${esc(tel)}</b></div><small class="mu">偵測到電話號碼（已去掉 -），要帶入新項目的電話欄嗎？</small><button class="btn w" style="margin-top:10px" data-a="clipYes">${ic('check',16)} 帶入電話</button><button class="btn g w" style="margin-top:6px" data-a="clipNo">不用，空白新增</button>`)}
  const m=txt&&txt!==last&&looksMap(txt)?parseMapShare(txt):null;if(!m||!m.name)return itemSheet(null,pre);
  CLIPP={m,pre,txt};sheet(`<h2>從剪貼簿新增？</h2><div class="card"><b>${esc(m.name)}</b>${m.addr?`<div class="sm">${esc(m.addr)}</div>`:''}</div><small class="mu">偵測到地圖分享內容，要把地點名稱帶入新項目的地點欄嗎？</small><button class="btn w" style="margin-top:10px" data-a="clipYes">${ic('check',16)} 帶入地點</button><button class="btn g w" style="margin-top:6px" data-a="clipNo">不用，空白新增</button>`)};
 let CLIPP=null;
-A.clipYes=()=>{const c=CLIPP;if(!c)return;try{localStorage.setItem('llmode_clip',c.txt)}catch(e){}const m=c.m;closeSheet();setTimeout(()=>itemSheet(null,{...c.pre,place:m.name,biz:m.addr||m.lat!=null?{name:m.name,addr:m.addr||'',lat:m.lat,lon:m.lon}:undefined}),60)};
+A.clipYes=()=>{const c=CLIPP;if(!c)return;try{localStorage.setItem('llmode_clip',c.txt)}catch(e){}if(c.tel){closeSheet();return setTimeout(()=>itemSheet(null,{...c.pre,tel:c.tel}),60)}const m=c.m;closeSheet();setTimeout(()=>itemSheet(null,{...c.pre,place:m.name,biz:m.addr||m.lat!=null?{name:m.name,addr:m.addr||'',lat:m.lat,lon:m.lon}:undefined}),60)};
 A.clipNo=()=>{const c=CLIPP;if(c)try{localStorage.setItem('llmode_clip',c.txt)}catch(e){}closeSheet();setTimeout(()=>itemSheet(null,CLIPP&&CLIPP.pre),60)};
 /* --- 浮動 + 選單 --- */
 A.fabQ=()=>{sheet(`<h2>快速新增</h2><input id="q_t" placeholder="輸入名稱（不用設定時間）" autocomplete="off"><button class="btn w" style="margin-top:8px" data-a="qAddS">${ic('plus',16)} 新增到 ${md(V.day)}</button>`);setTimeout(()=>{const i=$('#q_t');i&&i.focus()},80)};
@@ -1503,6 +1505,52 @@ function dirURL(T,day,dest,pid,org,mode){const L=legOf(T,day||T.start);
   if(a&&b)return `nmap://route/${m}?slat=${a.lat}&slng=${a.lon}&sname=${encodeURIComponent(a.name)}&dlat=${b.lat}&dlng=${b.lon}&dname=${encodeURIComponent(b.name)}&appname=${encodeURIComponent(location.hostname||'llmode')}`;
   return `https://map.naver.com/p/search/${encodeURIComponent(dest.split(' ')[0])}`}
  const d=dest.includes(cityOf(L))?dest:dest+' '+cityOf(L);return `https://www.google.com/maps/dir/?api=1${org?'&origin='+encodeURIComponent(org):''}&destination=${encodeURIComponent(d)}${pid?'&destination_place_id='+pid:''}&travelmode=${mode||'transit'}`}
+
+/* ================= v0.20 ================= */
+const telDigits=v=>{v=String(v||'').trim();const p=v.startsWith('+')?'+':'';return p+v.replace(/[^\d]/g,'')};
+const naverTelURL=t=>`https://map.naver.com/p/search/${encodeURIComponent(t)}`;
+function nvScheme(u){try{const x=new URL(u);if(x.hostname!=='map.naver.com')return null;const m=x.pathname.match(/^\/p\/search\/(.+)$/);if(m)return `nmap://search?query=${m[1]}&appname=${encodeURIComponent(location.hostname||'llmode')}`}catch(e){}return null}
+A.telPaste=async()=>{let t='';try{t=await navigator.clipboard.readText()}catch(e){}if(!t)t=prompt('貼上電話號碼')||'';const d=telDigits(t);if(!d)return toast('沒有讀到電話');$('#f_tel').value=d};
+A.telMap=()=>{const T=cur(),day=($('#f_day')||{}).value||T.start,tel=telDigits($('#f_tel').value),q=tel||($('#f_place').value||$('#f_title').value||'').trim();if(!q)return toast('請先輸入電話或地點');window.open(useNaver(T,day)?naverTelURL(q):mapURL(T,q,day),'_blank')};
+{const _g=A.howGo;A.howGo=function(){const T=cur(),day=($('#f_day')||{}).value||T.start,tel=telDigits(($('#f_tel')||{}).value);if(tel&&useNaver(T,day))return window.open(naverTelURL(tel),'_blank');return _g.apply(this,arguments)}}
+{const _r=A.howRow;A.howRow=function(el,id){const T=cur(),it=T.items.find(x=>x.id===id);if(it&&it.tel&&useNaver(T,it.day||T.start))return window.open(naverTelURL(it.tel),'_blank');return _r.apply(this,arguments)}}
+/* --- 順序：新增／改時間的項目依時間插入，其他項目的相對順序不動 --- */
+function placeByTime(T,it){const d=it.day;if(!d)return;if(!T.items.some(i=>i!==it&&i.day===d&&typeof i.o==='number'))return;const ids=dayItems(T,d).filter(i=>i!==it);let pos;if(it.t==null)pos=ids.length;else{const k=ids.findIndex(i=>i.t!=null&&i.t>it.t);if(k>=0)pos=k;else{let last=-1;ids.forEach((i,j)=>{if(i.t!=null)last=j});pos=last+1}}ids.splice(pos,0,it);ids.forEach((x,j)=>{x.o=j});touch(it)}
+/* --- 班機交通：自動產生前後機場項目（類別其他、只填地點） --- */
+function airportItems(T,it){if(!it.tr||it.tr.mode!=='plane'||!it.day)return false;let ch=false;const nm=v=>{v=(v||'').trim();return!v?'':/機場|空港|공항|airport|航廈|航站|terminal|T[0-9]/i.test(v)?v:v+'機場'};
+ [['dep',it.tr.from],['arr',it.tr.to]].forEach(([k,v])=>{const p=nm(v);if(!p)return;let x=T.items.find(i=>i.ap&&i.ap.of===it.id&&i.ap.k===k);
+  if(x){if(x.ap.auto===x.place&&x.place!==p){x.place=p;x.title=p;x.ap.auto=p;touch(x);ch=true}return}
+  x=mkItem({title:p,cat:'other',place:p,day:it.day,t:null,d:30});x.ap={of:it.id,k,auto:p};T.items.push(x);
+  const ids=dayItems(T,it.day).filter(i=>i!==x),j=ids.findIndex(i=>i.id===it.id);ids.splice(k==='dep'?Math.max(j,0):j+1,0,x);ids.forEach((y,n)=>{y.o=n;});ch=true});return ch}
+{const _s=A.saveItem;A.saveItem=async function(){const T=cur(),eid=DI&&DI.id,old=eid?T.items.find(i=>i.id===eid):null,ot=old?old.t:undefined,od=old?old.day:undefined,before=new Set(T.items.map(i=>i.id)),hadIns=!!INS,tel=telDigits((($('#f_tel'))||{}).value);
+ const r=await _s.apply(this,arguments);
+ try{const T2=cur(),it=eid?T2.items.find(i=>i.id===eid):T2.items.find(i=>!before.has(i.id));
+  if(it){let ch=false;if(tel!==(it.tel||'')){it.tel=tel;ch=true}
+   
+   if(airportItems(T2,it))ch=true;
+   if(ch){touch(it);commit()}}}catch(e){console.error(e)}return r}}
+/* --- 快速新增：可選日期 --- */
+A.fabQ=()=>{const T=cur(),ds=days(T),d=ds.includes(V.day)?V.day:(ds.includes(today())?today():T.start);sheet(`<h2>快速新增</h2><label>日期</label><select id="qs_d">${ds.map((x,i)=>`<option value="${x}" ${x===d?'selected':''}>D${i+1} ${fmtD(x)}</option>`).join('')}</select><label>名稱</label><input id="qs_t" placeholder="輸入名稱（不用設定時間）" autocomplete="off"><button class="btn w" style="margin-top:8px" data-a="qAddS">${ic('plus',16)} 新增</button>`);setTimeout(()=>{const i=$('#qs_t');i&&i.focus()},80)};
+A.qAddS=()=>{const T=cur(),v=(($('#qs_t')||{}).value||'').trim(),d=($('#qs_d')||{}).value;if(!v)return toast('請輸入名稱');const it=mkItem({day:d,t:null,title:v,cat:'other'});T.items.push(it);placeByTime(T,it);closeSheet();commit();toast(`已加入 ${md(d)}`)};
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='qs_t'){e.preventDefault();A.qAddS()}});
+/* --- 新記一筆：行程類別跟著花費類別（可再改） --- */
+{const _p=A.ecatPick;A.ecatPick=(el,k)=>{_p(el,k);if(DE&&!DE.id&&DI&&!DI.id&&!DI.cu){const f=$('#f_cat');if(f&&CATS[k]&&f.value!==k){DI.cs=1;f.value=k;C.fcat(f);DI.cs=0}}}}
+{const _f=C.fcat;C.fcat=(el,id,e)=>{if(DI&&!DI.cs)DI.cu=1;return _f(el,id,e)}}
+/* --- 行程項目放回許願 --- */
+{const _i=itemSheet;itemSheet=function(id,pre){const r=_i.apply(this,arguments);if(id){const b=document.querySelector('#sheet [data-a=delItem]');if(b)b.insertAdjacentHTML('beforebegin',`<button class="btn g w" style="margin-bottom:8px" data-a="itemToWish" data-id="${id}">${ic('star',14)} 放回許願清單（沒排到）</button>`)}return r}}
+A.itemToWish=(el,id)=>{const T=cur(),it=T.items.find(x=>x.id===id);if(!it)return;const eat=isFood(it.cat);if(!confirm(`把「${it.title}」放回${eat?'想吃':'想去'}許願清單？（會從這天的行程移除）`))return;
+ const w=it.wid&&S.wish.find(x=>x.id===it.wid);if(!w){const n={id:uid(),tid:T.id,title:it.title,cat:it.cat,place:it.place||'',dest:'',note:it.note||'',tags:[]};touch(n);S.wish.push(n)}
+ if(T.exp.some(e=>e.item===it.id)){it.day=null;it.wid=null;touch(it)}else T.items=T.items.filter(x=>x.id!==id);closeSheet();commit();toast('已放回許願清單')};
+/* --- 外層：刪除行程（單筆／批次） --- */
+A.hbMode=()=>{V.hb=!V.hb;V.hbs=new Set();render()};
+A.hbTog=(el,id)=>{const s=V.hbs||(V.hbs=new Set());s.has(id)?s.delete(id):s.add(id);render()};
+A.hbAll=()=>{const s=V.hbs||(V.hbs=new Set()),all=S.trips.every(t=>s.has(t.id));S.trips.forEach(t=>all?s.delete(t.id):s.add(t.id));render()};
+A.hbDel=()=>{const s=V.hbs;if(!s||!s.size)return toast('請先選取行程');if(!confirm(`刪除所選 ${s.size} 個行程？（無法復原）`))return;S.trips=S.trips.filter(t=>!s.has(t.id));S.wish=S.wish.filter(w=>!s.has(w.tid));S.buy=S.buy.filter(b=>!s.has(b.trip));V.hb=false;V.hbs=new Set();commit();toast('已刪除')};
+{const _t=tripCard;tripCard=function(T){const h=_t(T);if(!V.hb)return h;const on=(V.hbs||new Set()).has(T.id);return `<div style="position:relative">${h}<div data-a="hbTog" data-id="${T.id}" style="position:absolute;inset:0;border-radius:14px;z-index:3;background:${on?'color-mix(in srgb,var(--primary) 18%,transparent)':'transparent'}"><span style="position:absolute;top:10px;left:10px;width:26px;height:26px;border-radius:50%;background:${on?'var(--primary)':'var(--el)'};border:2px solid var(--primary);display:flex;align-items:center;justify-content:center;color:#fff">${on?ic('check',16):''}</span></div></div>`}}
+{const _v=vHome;vHome=function(){let h=_v.apply(this,arguments);if(!S.trips.length)return h;h=h.replace(ibtn('newTrip','plus'),ibtn('hbMode','trash')+ibtn('newTrip','plus'));if(V.hb){const n=(V.hbs||new Set()).size;h=h.replace('<main>',`<main><div class="row" style="margin-bottom:8px;gap:6px"><button class="btn s g" data-a="hbAll">全選</button><button class="btn s" style="background:var(--danger);color:#fff" data-a="hbDel">${ic('trash',14)} 刪除所選 (${n})</button><span class="sp"></span><button class="btn s g" data-a="hbMode">完成</button></div>`)}return h}}
+/* --- 外層新增願望：先選行程 --- */
+{const _w=A.wishAdd;A.wishAdd=function(){_w.apply(this,arguments);if(!V.trip&&S.trips.length){const t=$('#w_t');if(t){const td=today(),ts=S.trips.slice().sort((a,b)=>{const r=x=>x.start<=td&&td<=x.end?0:x.end<td?2:1;return r(a)-r(b)||a.start.localeCompare(b.start)});t.previousElementSibling.insertAdjacentHTML('beforebegin',`<label>放入行程</label><select id="w_trip">${ts.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>`)}}}}
+{const _sw=A.saveWish;A.saveWish=function(el,id){if(!V.trip&&!id&&$('#w_trip')){V.trip=$('#w_trip').value;try{return _sw.apply(this,arguments)}finally{V.trip=null;render()}}return _sw.apply(this,arguments)}}
 /* ===== Firebase (Auth + Firestore) : optional cloud sync / co-editing ===== */
 const FBV='13.4.0',ENT=['items','pack','todos','exp','flights','wallet','people'];
 const CL={app:null,auth:null,db:null,user:null,fs:null,fa:null,applying:false,pm:{},unsubs:{},timer:null,err:0,busy:null};
