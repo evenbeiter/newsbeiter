@@ -1431,7 +1431,7 @@ function parseMapShare(t){t=String(t||'').trim();let um=t.match(/https?:\/\/[^\s
   const pm=u.match(/\/maps\/place\/([^\/@?]+)/);if(!name&&pm)name=pm[1].replace(/\+/g,' ');
   const qm=u.match(/[?&](?:q|query|destination|daddr)=([^&]+)/);if(!name&&qm&&!/^-?\d+\.\d+,-?\d+\.\d+$/.test(qm[1]))name=qm[1].replace(/\+/g,' ');
   const cm=u.match(/@(-?\d+\.\d+),(-?\d+\.\d+)/)||u.match(/!3d(-?\d+\.\d+)!4d(-?\d+\.\d+)/)||u.match(/[?&](?:ll|q|query)=(-?\d+\.\d+),(-?\d+\.\d+)/);if(cm){lat=+cm[1];lon=+cm[2]}}
- if(!name&&lat!=null)name=`${lat.toFixed(5)},${lon.toFixed(5)}`;return{name,addr,url,lat,lon}}
+ if(!name&&lat!=null)name=`${lat.toFixed(5)},${lon.toFixed(5)}`;if(/naver|네이버/i.test(t))name=name.replace(/\s+/g,'');return{name,addr,url,lat,lon}}
 let MAPP=null;
 function mapAdd(t){const m=parseMapShare(t);if(!m.name)return toast('沒有讀到地點資訊，請確認已複製 Google Maps 的分享內容');MAPP=m;
  const td=today(),ts=S.trips.slice().sort((a,b)=>{const r=x=>x.start<=td&&td<=x.end?0:x.end<td?2:1;return r(a)-r(b)||(r(a)===2?b.start.localeCompare(a.start):a.start.localeCompare(b.start))}).slice(0,5);
@@ -1553,6 +1553,9 @@ A.hbDel=()=>{const s=V.hbs;if(!s||!s.size)return toast('請先選取行程');if(
 /* --- 外層新增願望：先選行程 --- */
 {const _w=A.wishAdd;A.wishAdd=function(){_w.apply(this,arguments);if(!V.trip&&S.trips.length){const t=$('#w_t');if(t){const td=today(),ts=S.trips.slice().sort((a,b)=>{const r=x=>x.start<=td&&td<=x.end?0:x.end<td?2:1;return r(a)-r(b)||a.start.localeCompare(b.start)});t.previousElementSibling.insertAdjacentHTML('beforebegin',`<label>放入行程</label><select id="w_trip">${ts.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join('')}</select>`)}}}}
 {const _sw=A.saveWish;A.saveWish=function(el,id){if(!V.trip&&!id&&$('#w_trip')){V.trip=$('#w_trip').value;try{return _sw.apply(this,arguments)}finally{V.trip=null;render()}}return _sw.apply(this,arguments)}}
+
+/* --- 行程總覽：天氣列捲到今天那一格放第一位 --- */
+{const _r=render;render=function(){const r=_r.apply(this,arguments);requestAnimationFrame(()=>{const w=document.querySelector('.wxs'),e=w&&w.querySelector('.wd[data-id="'+today()+'"]');if(w&&e)w.scrollLeft+=e.getBoundingClientRect().left-w.getBoundingClientRect().left});return r}}
 /* ===== Firebase (Auth + Firestore) : optional cloud sync / co-editing ===== */
 const FBV='13.4.0',ENT=['items','pack','todos','exp','flights','wallet','people'];
 const CL={app:null,auth:null,db:null,user:null,fs:null,fa:null,applying:false,pm:{},unsubs:{},timer:null,err:0,busy:null};
