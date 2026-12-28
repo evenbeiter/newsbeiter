@@ -233,7 +233,12 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
 .fab[hidden]{display:flex!important;transform:translate(-50%,140%);opacity:0;pointer-events:none}
 .fab button{display:flex;align-items:center;gap:6px;border:0;background:none;color:inherit;padding:8px 16px;border-radius:999px;font-size:.92rem}
 .fab button:hover{background:rgba(127,127,127,.25)}
-.up{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:35;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;transition:opacity .2s,transform .2s}
+.ai{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:max(18px,env(safe-area-inset-bottom));z-index:35;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:var(--bg);box-shadow:0 4px 14px rgba(0,0,0,.22);transition:transform .15s}
+.ai:hover{transform:scale(1.06)}
+.ai .ic{width:24px;height:24px}
+html[data-ai=off] .ai{display:none}
+html[data-ai=off] .up{bottom:max(18px,env(safe-area-inset-bottom))}
+.up{position:fixed;right:max(14px,env(safe-area-inset-right));bottom:calc(max(18px,env(safe-area-inset-bottom)) + 58px);z-index:35;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;transition:opacity .2s,transform .2s}
 .up[hidden]{display:grid!important;opacity:0;transform:translateY(12px);pointer-events:none}
 .toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));z-index:80;max-width:min(90vw,420px);padding:10px 18px;border-radius:12px;background:var(--ink);color:var(--bg);font-size:.92rem;transform:translate(-50%,20px);opacity:0;pointer-events:none;transition:.2s}
 .toast.show{transform:translate(-50%,0);opacity:1}
@@ -316,6 +321,7 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
       <div style="margin-top:.8rem">
         <div class="row"><div><b>淡化已讀</b><small>已開啟過的文章標題變淡</small></div><button class="sw" id="swDim" role="switch" aria-label="淡化已讀"></button></div>
         <div class="row"><div><b>自動翻譯英文</b><small>捲到才翻譯，關閉可省 API 用量</small></div><button class="sw" id="swTr" role="switch" aria-label="自動翻譯"></button></div>
+        <div class="row"><div><b>問問 AI 按鈕</b><small>右下角圖示，開啟 Google AI 模式</small></div><button class="sw" id="swAi" role="switch" aria-label="問問 AI 按鈕"></button></div>
         <div class="row"><div><b>開啟時顯示歡迎畫面</b><small>每次開啟 App 顯示一次，附每日英文名言</small></div><div style="display:flex;gap:8px;align-items:center"><button class="ghost" id="wcPreview" style="padding:4px 12px">預覽</button><button class="sw" id="swWc" role="switch" aria-label="歡迎畫面"></button></div></div>
         <div class="row"><div><b>已讀紀錄</b><small id="readCount"></small></div><button class="ghost" id="clearRead">清除</button></div>
         <div class="row"><div><b>來源診斷</b><small>逐一檢查各來源是否抓得到</small></div><button class="ghost" id="diagBtn">開始</button></div>
@@ -337,6 +343,7 @@ kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);b
   <button data-note="daily"><i data-i="note"></i>存為筆記</button>
   <button data-note="idea"><i data-i="bulb"></i>存為點子</button>
 </div>
+<a id="ai" class="ai" href="https://www.google.com/search?udm=50" target="_blank" rel="noopener" aria-label="問問 AI（Google AI 模式）" title="問問 AI：選取文字再點，會直接帶入問題"><i data-i="spark"></i></a>
 <button id="up" class="up" hidden aria-label="回到頂端"><i data-i="up"></i></button>
 <div id="toast" class="toast" role="status"></div>
 <div id="welcome" class="welcome" hidden role="dialog" aria-modal="true" aria-label="歡迎">
@@ -384,6 +391,7 @@ const ICON = {
   star: '<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>',
   copy: '<rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/>', check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   download: '<path d="M12 4v11M7 11l5 5 5-5M5 20h14"/>', note: '<path d="M6 3h9l4 4v14H6zM14 3v5h5M9 13h7M9 17h5"/>',
+  spark: '<path d="M12 3c.7 5 2.9 7.3 8 8.2-5.1.9-7.3 3.2-8 8.3-.7-5.1-2.9-7.4-8-8.3 5.1-.9 7.3-3.2 8-8.2z"/><path d="M19 3v3M17.5 4.5h3"/>',
   share: '<path d="M12 15V4M8 8l4-4 4 4M7 10H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/>',
   bulb: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>' };
 const svg = n => `<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
@@ -872,7 +880,7 @@ const wide = matchMedia('(min-width:1100px)'), dark$ = matchMedia('(prefers-colo
 let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); };
 
 // ---------- 偏好 ----------
-const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), lh: store.get('lh', 185), enr: store.get('enr', 90), trs: store.get('trs', null), welcome: store.get('welcome', true), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
+const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), lh: store.get('lh', 185), enr: store.get('enr', 90), trs: store.get('trs', null), welcome: store.get('welcome', true), ai: store.get('ai', true), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
 const isDark = () => pref.theme === 'dark' || (pref.theme === 'auto' && dark$.matches);
 function applyTheme() {
   const d = isDark(); html.dataset.theme = d ? 'dark' : 'light';
@@ -902,7 +910,7 @@ function setSwitch(id, key, attr) { const on = pref[key]; $(id).setAttribute('ar
 function applyPrefs() {
   applyTheme(); setScale(pref.scale, false); setLh(pref.lh, false); setEnr(pref.enr, false); setTrs(pref.trs, false); html.dataset.font = pref.font;
   document.querySelectorAll('#fontSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === pref.font));
-  setSwitch('swDim', 'dim', 'dim'); setSwitch('swTr', 'autoTr', 'tr'); setSwitch('swWc', 'welcome', 'wc'); $('readCount').textContent = `已記錄 ${read.size} 篇`;
+  setSwitch('swDim', 'dim', 'dim'); setSwitch('swTr', 'autoTr', 'tr'); setSwitch('swWc', 'welcome', 'wc'); setSwitch('swAi', 'ai', 'ai'); $('readCount').textContent = `已記錄 ${read.size} 篇`;
 }
 
 // ---------- 已讀 ----------
@@ -1173,6 +1181,13 @@ $('trRange').oninput = e => setTrs(+e.target.value);
 $('trDown').onclick = () => setTrs((pref.trs ?? pref.enr) - 5); $('trUp').onclick = () => setTrs((pref.trs ?? pref.enr) + 5); $('trReset').onclick = () => setTrs(null);
 $('szRange').oninput = e => setScale(+e.target.value);
 $('szDown').onclick = () => setScale(pref.scale - 10); $('szUp').onclick = () => setScale(pref.scale + 10); $('szReset').onclick = () => setScale(100);
+$('swAi').onclick = () => { pref.ai = !pref.ai; store.set('ai', pref.ai); applyPrefs(); };
+// 問問 AI：有選取文字就帶入問題（Google AI 模式），沒有就直接開啟
+let aiSel = '', aiAt = 0;
+document.addEventListener('selectionchange', () => { const t = getSelection().toString().trim(); if (t) { aiSel = t; aiAt = Date.now(); } });
+$('ai').addEventListener('pointerdown', e => e.preventDefault());
+$('ai').addEventListener('click', e => { const t = getSelection().toString().trim() || (Date.now() - aiAt < 10000 ? aiSel : '');
+  e.currentTarget.href = 'https://www.google.com/search?udm=50' + (t ? '&q=' + encodeURIComponent('請用繁體中文說明：' + t.slice(0, 600)) : ''); });
 $('swDim').onclick = () => { pref.dim = !pref.dim; store.set('dim', pref.dim); applyPrefs(); };
 $('swTr').onclick = () => { pref.autoTr = !pref.autoTr; store.set('autoTr', pref.autoTr); applyPrefs(); };
 $('clearRead').onclick = () => { read.clear(); readArr = []; store.set('read', []); listEl.querySelectorAll('.item.read').forEach(i => i.classList.remove('read')); applyPrefs(); toast('已清除已讀紀錄'); };
