@@ -998,12 +998,14 @@ function enter(site, label) {
 function openSite(site, label) {
   const sd = SITES[site]; Object.assign(S, { site, label, q: null, t: sd.tabs[0]?.[0] ?? '', tabLabel: sd.tabs[0]?.[1] ?? '' });
   setCrumb(); renderTabs(); enter(site, label);
-  if (sd.tabs.length) load(true); else { listEl.innerHTML = stateHtml(label, '這個來源只能搜尋。點右上角的放大鏡輸入關鍵字。'); S.rr = 0; }
+  if (sd.tabs.length) load(true); else { listEl.innerHTML = stateHtml(label, '這個來源只能搜尋。點右上角的放大鏡輸入關鍵字。'); S.rr = 0; } toTop();
 }
-function openTab(t) { closeTabMenu(); S.t = t; S.q = null; S.tabLabel = SITES[S.site].tabs.find(x => x[0] === t)?.[1] || ''; setCrumb(); renderTabs(); load(true); }
+// 切換分類／來源／搜尋後回到頂端：抽屜關閉、鍵盤收起之後瀏覽器可能又把捲動位置還原，所以在動畫結束後再補一次
+function toTop() { document.activeElement?.blur?.(); const go = () => { scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; }; go(); requestAnimationFrame(go); setTimeout(go, 120); setTimeout(go, 400); }
+function openTab(t) { closeTabMenu(); S.t = t; S.q = null; S.tabLabel = SITES[S.site].tabs.find(x => x[0] === t)?.[1] || ''; setCrumb(); renderTabs(); load(true); toTop(); }
 function openSearch(site, kw) {
   const label = NAME[site] || site; Object.assign(S, { site, label, q: kw, t: '', tabLabel: '' }); store.set('lastq', site);
-  setCrumb(); renderTabs(); enter(site, label); load(true);
+  setCrumb(); renderTabs(); enter(site, label); load(true); toTop();
 }
 function home() {
   const p = pins(), rc = store.get('recent', []), all = [...new Map([...p.map(s => [s, NAME[s]]), ...rc]).entries()].filter(([s]) => SITES[s] && NAME[s]);
@@ -1033,7 +1035,7 @@ function showSeg(v) {
   $('paneSites').hidden = v !== 'sites'; $('paneSearch').hidden = v !== 'search'; if (v === 'search') $('q').focus();
 }
 function renderSearchPane() {
-  $('faqChips').innerHTML = FAQ.map(([s, l, k]) => `<button class="chip solo" data-faq="${s}" data-k="${esc(k)}">${esc(k)}　${esc(l)}</button>`).join('');
+  $('faqChips').innerHTML = FAQ.map(([s, l, k]) => `<button class="chip solo" data-faq="${s}" data-k="${esc(k)}">${esc(k)}</button>`).join('');
   $('siteChips').innerHTML = SEARCH.map(([s, l]) => `<button class="chip solo${s === store.get('lastq') ? ' on' : ''}" data-srch="${s}">${esc(l)}</button>`).join('');
 }
 $('paneSearch').addEventListener('click', e => {
