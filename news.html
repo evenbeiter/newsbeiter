@@ -205,6 +205,10 @@ html[data-tr=off] .tr,html[data-tr=off] .tr-t{display:none}
 .kbdhint{overflow-wrap:anywhere}
 kbd{font:inherit;font-size:.78rem;padding:1px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg)}
 
+@media(max-width:719px){   /* 手機：鍵盤跳出時，抽屜只佔「可視範圍」，面板不會被鍵盤往上推出畫面 */
+  .sheet{inset:auto;left:0;right:0;top:var(--vvt,0px);height:var(--vvh,100dvh)}
+  .panel{max-height:100%}
+}
 @media(min-width:720px){
   .sheet.right .panel{left:auto;right:16px;top:calc(var(--top) + 6px);bottom:auto;width:360px;border-radius:14px;transform:translateY(-8px);opacity:0;transition:transform .2s,opacity .2s}
   .sheet.right.open .panel{opacity:1;transform:none}
@@ -321,7 +325,8 @@ html[data-ai=off] .up{bottom:max(18px,env(safe-area-inset-bottom))}
       <div style="margin-top:.8rem">
         <div class="row"><div><b>淡化已讀</b><small>已開啟過的文章標題變淡</small></div><button class="sw" id="swDim" role="switch" aria-label="淡化已讀"></button></div>
         <div class="row"><div><b>自動翻譯英文</b><small>捲到才翻譯，關閉可省 API 用量</small></div><button class="sw" id="swTr" role="switch" aria-label="自動翻譯"></button></div>
-        <div class="row"><div><b>問問 AI 按鈕</b><small>右下角圖示，開啟 Google AI 模式</small></div><button class="sw" id="swAi" role="switch" aria-label="問問 AI 按鈕"></button></div>
+        <div class="row"><div><b>問問 AI 按鈕</b><small>右下角圖示</small></div><button class="sw" id="swAi" role="switch" aria-label="問問 AI 按鈕"></button></div>
+        <div class="row"><div><b>問問 AI 開啟方式</b><small>自動：電腦開 Copilot、手機開 Google AI。選取文字再點，會帶入問題</small></div><div class="seg" id="aiSeg"><button data-v="auto" style="padding:6px 9px">自動</button><button data-v="copilot" style="padding:6px 9px">Copilot</button><button data-v="app" style="padding:6px 9px" title="Windows 的 Copilot App（實驗）">Copilot App</button><button data-v="google" style="padding:6px 9px">Google</button></div></div>
         <div class="row"><div><b>開啟時顯示歡迎畫面</b><small>每次開啟 App 顯示一次，附每日英文名言</small></div><div style="display:flex;gap:8px;align-items:center"><button class="ghost" id="wcPreview" style="padding:4px 12px">預覽</button><button class="sw" id="swWc" role="switch" aria-label="歡迎畫面"></button></div></div>
         <div class="row"><div><b>已讀紀錄</b><small id="readCount"></small></div><button class="ghost" id="clearRead">清除</button></div>
         <div class="row"><div><b>來源診斷</b><small>逐一檢查各來源是否抓得到</small></div><button class="ghost" id="diagBtn">開始</button></div>
@@ -343,7 +348,7 @@ html[data-ai=off] .up{bottom:max(18px,env(safe-area-inset-bottom))}
   <button data-note="daily"><i data-i="note"></i>存為筆記</button>
   <button data-note="idea"><i data-i="bulb"></i>存為點子</button>
 </div>
-<a id="ai" class="ai" href="https://www.google.com/search?udm=50" target="_blank" rel="noopener" aria-label="問問 AI（Google AI 模式）" title="問問 AI：選取文字再點，會直接帶入問題"><i data-i="spark"></i></a>
+<a id="ai" class="ai" href="https://www.google.com/search?udm=50" target="_blank" rel="noopener" aria-label="問問 AI" title="問問 AI：選取文字再點，會直接帶入問題"><i data-i="spark"></i></a>
 <button id="up" class="up" hidden aria-label="回到頂端"><i data-i="up"></i></button>
 <div id="toast" class="toast" role="status"></div>
 <div id="welcome" class="welcome" hidden role="dialog" aria-modal="true" aria-label="歡迎">
@@ -880,7 +885,7 @@ const wide = matchMedia('(min-width:1100px)'), dark$ = matchMedia('(prefers-colo
 let toastT; const toast = m => { const t = $('toast'); t.textContent = m; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(() => t.classList.remove('show'), 2200); };
 
 // ---------- 偏好 ----------
-const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), lh: store.get('lh', 185), enr: store.get('enr', 90), trs: store.get('trs', null), welcome: store.get('welcome', true), ai: store.get('ai', true), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
+const pref = { theme: store.get('theme', 'auto'), scale: store.get('scale', 100), font: store.get('font', 'sans'), lh: store.get('lh', 185), enr: store.get('enr', 90), trs: store.get('trs', null), welcome: store.get('welcome', true), ai: store.get('ai', true), aiTo: store.get('aiTo', 'auto'), dim: store.get('dim', true), autoTr: store.get('autoTr', true) };
 const isDark = () => pref.theme === 'dark' || (pref.theme === 'auto' && dark$.matches);
 function applyTheme() {
   const d = isDark(); html.dataset.theme = d ? 'dark' : 'light';
@@ -910,7 +915,7 @@ function setSwitch(id, key, attr) { const on = pref[key]; $(id).setAttribute('ar
 function applyPrefs() {
   applyTheme(); setScale(pref.scale, false); setLh(pref.lh, false); setEnr(pref.enr, false); setTrs(pref.trs, false); html.dataset.font = pref.font;
   document.querySelectorAll('#fontSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === pref.font));
-  setSwitch('swDim', 'dim', 'dim'); setSwitch('swTr', 'autoTr', 'tr'); setSwitch('swWc', 'welcome', 'wc'); setSwitch('swAi', 'ai', 'ai'); $('readCount').textContent = `已記錄 ${read.size} 篇`;
+  setSwitch('swDim', 'dim', 'dim'); setSwitch('swTr', 'autoTr', 'tr'); setSwitch('swWc', 'welcome', 'wc'); setSwitch('swAi', 'ai', 'ai'); document.querySelectorAll('#aiSeg button').forEach(b => b.classList.toggle('on', b.dataset.v === pref.aiTo)); $('readCount').textContent = `已記錄 ${read.size} 篇`;
 }
 
 // ---------- 已讀 ----------
@@ -1184,12 +1189,23 @@ $('trDown').onclick = () => setTrs((pref.trs ?? pref.enr) - 5); $('trUp').onclic
 $('szRange').oninput = e => setScale(+e.target.value);
 $('szDown').onclick = () => setScale(pref.scale - 10); $('szUp').onclick = () => setScale(pref.scale + 10); $('szReset').onclick = () => setScale(100);
 $('swAi').onclick = () => { pref.ai = !pref.ai; store.set('ai', pref.ai); applyPrefs(); };
-// 問問 AI：有選取文字就帶入問題（Google AI 模式），沒有就直接開啟
+// 問問 AI：有選取文字就帶入問題。自動＝電腦（滑鼠）開 Copilot、手機／平板開 Google AI 模式
+const AIP = '請用繁體中文說明：', enc = encodeURIComponent;
+const AI_URL = {
+  google: t => 'https://www.google.com/search?udm=50' + (t ? '&q=' + enc(AIP + t) : ''),
+  copilot: t => 'https://copilot.microsoft.com/' + (t ? '?q=' + enc(AIP + t) : ''),
+  app: t => 'microsoft-edge://?ux=copilot&lcp=1' + (t ? '&prompt=' + enc(AIP + t) : '')   // Windows「Copilot in Windows」啟動協定
+};
+const aiTarget = () => pref.aiTo !== 'auto' ? pref.aiTo : matchMedia('(hover:hover) and (pointer:fine)').matches ? 'copilot' : 'google';
+$('aiSeg').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; pref.aiTo = b.dataset.v; store.set('aiTo', pref.aiTo); applyPrefs(); };
 let aiSel = '', aiAt = 0;
 document.addEventListener('selectionchange', () => { const t = getSelection().toString().trim(); if (t) { aiSel = t; aiAt = Date.now(); } });
 $('ai').addEventListener('pointerdown', e => e.preventDefault());
-$('ai').addEventListener('click', e => { const t = getSelection().toString().trim() || (Date.now() - aiAt < 10000 ? aiSel : '');
-  e.currentTarget.href = 'https://www.google.com/search?udm=50' + (t ? '&q=' + encodeURIComponent('請用繁體中文說明：' + t.slice(0, 600)) : ''); });
+$('ai').addEventListener('click', e => {
+  const t = (getSelection().toString().trim() || (Date.now() - aiAt < 10000 ? aiSel : '')).slice(0, 600), to = aiTarget(), url = AI_URL[to](t);
+  if (to !== 'google' && t) { navigator.clipboard?.writeText(AIP + t).then(() => toast('已複製選取文字；Copilot 若沒有自動帶入，貼上即可')).catch(() => { }); }   // Copilot 的網址參數不一定可靠，先複製一份當備援
+  if (to === 'app') { e.preventDefault(); location.href = url; } else e.currentTarget.href = url;
+});
 $('swDim').onclick = () => { pref.dim = !pref.dim; store.set('dim', pref.dim); applyPrefs(); };
 $('swTr').onclick = () => { pref.autoTr = !pref.autoTr; store.set('autoTr', pref.autoTr); applyPrefs(); };
 $('clearRead').onclick = () => { read.clear(); readArr = []; store.set('read', []); listEl.querySelectorAll('.item.read').forEach(i => i.classList.remove('read')); applyPrefs(); toast('已清除已讀紀錄'); };
@@ -1276,6 +1292,11 @@ addEventListener('keydown', e => { if (!$('welcome').hidden && ['Escape', 'Enter
 $('swWc').onclick = () => { pref.welcome = !pref.welcome; store.set('welcome', pref.welcome); applyPrefs(); if (pref.welcome) toast('下次開啟會顯示歡迎畫面'); };
 $('wcPreview').onclick = () => { closeSheet($('prefs')); showWelcome(true); };
 showWelcome();
+
+// 手機鍵盤：把可視範圍寫進 CSS 變數，讓抽屜隨鍵盤縮放（放大手勢時不套用）
+(() => { const vv = window.visualViewport; if (!vv) return;
+  const sync = () => { const r = document.documentElement.style; if (vv.scale > 1.05) { r.removeProperty('--vvh'); r.removeProperty('--vvt'); return; } r.setProperty('--vvh', vv.height + 'px'); r.setProperty('--vvt', vv.offsetTop + 'px'); };
+  vv.addEventListener('resize', sync); vv.addEventListener('scroll', sync); sync(); })();
 
 
 // ===================== 來源診斷 =====================
