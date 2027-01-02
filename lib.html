@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>도서관</title>
+<title>제4의 벽</title>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="도서관">
+<meta name="apple-mobile-web-app-title" content="제4의 벽">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <meta name="theme-color" content="#F8F5ED">
 <link rel="apple-touch-icon" id="touchIcon">
@@ -116,7 +116,7 @@ details pre{white-space:pre-wrap;font-size:12px;background:var(--sur);padding:10
 </head>
 <body>
 <div id="lib"><div class="wrap">
-  <header><h1>도서관</h1>
+  <header><h1>제4의 벽</h1>
     <button class="ico" id="btnSet" aria-label="偏好設定"></button>
     <button class="pri" id="btnAdd">上傳圖書</button>
   </header>
@@ -862,8 +862,11 @@ async function buildContext(sel,mode){
   scored.sort((x,y)=>y.v-x.v).forEach(x=>take(x.c));
  }else{
   /* 前情提要：各章開頭＋均勻取樣 */
-  const seen=new Set();for(const c of all){if(!seen.has(c.ch)){seen.add(c.ch);take(c,limit*.75)}}
-  const step=Math.max(1,Math.floor(all.length/(limit/400)));for(let i=0;i<all.length;i+=step)take(all[i]);
+  const spread=(list,cap)=>{list=list.filter(c=>!picked.has(c));if(!list.length)return;
+   const avg=list.reduce((n,c)=>n+c.t.length,0)/list.length,n=Math.min(list.length,Math.max(0,Math.floor((cap-used)/avg)));
+   for(let i=0;i<n;i++)take(list[n>1?Math.round(i*(list.length-1)/(n-1)):list.length-1],cap)};
+  const seen=new Set(),heads=all.filter(c=>!seen.has(c.ch)&&seen.add(c.ch));
+  spread(heads,limit*.75);spread(all,limit);
  }
  let out='',last=-1;
  for(const c of[...picked].sort((x,y)=>x.k-y.k)){if(c.ch!==last){out+=`\n\n【${chTitle(c.ch)}】`;last=c.ch}out+='\n'+c.t}
@@ -1008,7 +1011,7 @@ $('#btnSet').onclick=$('#btnAa').onclick=settings;
 async function backup(){
  const prefs=structuredClone(P);prefs.ai.keys={};
  const books=(await dbAll('books')).map(({cover,...b})=>b);
- download(`도서관備份-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'dokseo',v:1,prefs,books,records:await dbAll('records')}),'application/json');
+ download(`제4의벽備份-${new Date().toISOString().slice(0,10)}.json`,JSON.stringify({app:'dokseo',v:1,prefs,books,records:await dbAll('records')}),'application/json');
 }
 function restore(){
  const i=el('input',{type:'file',accept:'.json,application/json',onchange:async()=>{
@@ -1029,7 +1032,7 @@ function setupPWA(){
  const i192=png(192),i512=png(512),url=location.href.split(/[?#]/)[0];
  $('#touchIcon').href=png(180);$('#favIcon').href=i192;
  if(location.protocol.startsWith('http')){
-  $('#manifest').href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'도서관',short_name:'도서관',start_url:url,scope:new URL('.',url).href,display:'standalone',background_color:'#F8F5ED',theme_color:'#F8F5ED',icons:[{src:i192,sizes:'192x192',type:'image/png'},{src:i512,sizes:'512x512',type:'image/png'}]}));
+  $('#manifest').href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify({name:'제4의 벽',short_name:'제4의 벽',start_url:url,scope:new URL('.',url).href,display:'standalone',background_color:'#F8F5ED',theme_color:'#F8F5ED',icons:[{src:i192,sizes:'192x192',type:'image/png'},{src:i512,sizes:'512x512',type:'image/png'}]}));
   navigator.serviceWorker?.register('lib-sw.js',{scope:location.pathname}).catch(()=>{});
  }
 }
