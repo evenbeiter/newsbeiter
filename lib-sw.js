@@ -1,5 +1,5 @@
-/* 도서관離線快取：有網路時取最新版，沒網路時用快取 */
-const CACHE = 'dokseo-v1';
+/* 제4의 벽離線快取：有網路時取最新版，沒網路時用快取 */
+const CACHE = 'dokseo-v2';
 const PAGE = new URL('lib.html', self.location).href;
 
 self.addEventListener('install', e => {
